@@ -33,6 +33,10 @@ export const DOMAIN_TOOLS = {
     "browserClick",
     "browserType",
     "browserRead",
+    "browserTabs",
+    "browserMedia",
+    "browserDownload",
+    "browserUpload",
     "desktopClick",
     "desktopType"
   ],

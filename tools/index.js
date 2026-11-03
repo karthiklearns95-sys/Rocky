@@ -73,8 +73,10 @@ toolManager.registerTool('mouseClick', mouseClick);
 toolManager.registerTool('typeText', typeText);
 toolManager.registerTool('pressKey', pressKey);
 toolManager.registerTool('scroll', scroll);
-toolManager.registerTool('locateUIElement', locateUIElement);
-toolManager.registerTool('analyze_ui', analyze_ui);
+// These two look at the screen with the AI model. The agent loop calls tools with their arguments only,
+// so they fell back to "Vision provider is not available"; they now use the provider Brain registered.
+toolManager.registerTool('locateUIElement', (args, ai) => locateUIElement(args, ai || toolManager.aiProvider));
+toolManager.registerTool('analyze_ui', (args, ai) => analyze_ui(args, ai || toolManager.aiProvider));
 
 // 4. Intelligence & Web
 toolManager.registerTool('calculate', calculate);

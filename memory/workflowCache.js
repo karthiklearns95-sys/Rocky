@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { normalizeSpoken } from '../resolver/appLaunchPlan.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -15,7 +16,9 @@ export default class WorkflowCache {
   load() {
     try {
       if (fs.existsSync(CACHE_FILE)) {
-        this.cache = JSON.parse(fs.readFileSync(CACHE_FILE, 'utf-8'));
+        const all = JSON.parse(fs.readFileSync(CACHE_FILE, 'utf-8'));
+        // Entries saved under the old, too-broad keys are dropped (some were plans for the wrong request).
+        this.cache = Object.fromEntries(Object.entries(all).filter(([k]) => k.startsWith('v2::')));
       }
     } catch (e) {
       console.warn('[WorkflowCache] Could not load cache:', e.message);
@@ -32,19 +35,23 @@ export default class WorkflowCache {
     }
   }
 
-  generateKey(goal, entities) {
+  /**
+   * The key includes what Grace said. It used to be only the goal label and the extracted details,
+   * so "desktop_automation" with no details matched almost every request, and one bad plan was
+   * replayed for unrelated commands. "v2" also retires every entry saved under the old keys.
+   */
+  generateKey(goal, entities, request = '') {
     // Sort keys to ensure consistent hash regardless of entity order
     const sortedEntities = Object.keys(entities || {}).sort().reduce((acc, key) => {
       acc[key] = entities[key];
       return acc;
     }, {});
-    
-    // Hash is simply a deterministic string
-    return `${goal}::${JSON.stringify(sortedEntities)}`;
+    const said = normalizeSpoken(request).replace(/[^\p{L}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim();
+    return `v2::${goal}::${JSON.stringify(sortedEntities)}::${said}`;
   }
 
-  get(goal, entities) {
-    const key = this.generateKey(goal, entities);
+  get(goal, entities, request = '') {
+    const key = this.generateKey(goal, entities, request);
     const entry = this.cache[key];
     
     if (entry) {
@@ -59,11 +66,11 @@ export default class WorkflowCache {
     return null;
   }
 
-  set(goal, entities, plan) {
+  set(goal, entities, plan, request = '') {
     // ONLY store valid non-empty plans
     if (!plan || !Array.isArray(plan) || plan.length === 0) return;
     
-    const key = this.generateKey(goal, entities);
+    const key = this.generateKey(goal, entities, request);
     this.cache[key] = {
       plan,
       timestamp: Date.now()
@@ -72,8 +79,8 @@ export default class WorkflowCache {
     console.log(`[WorkflowCache] Saved workflow for goal: ${goal}`);
   }
 
-  invalidate(goal, entities) {
-    const key = this.generateKey(goal, entities);
+  invalidate(goal, entities, request = '') {
+    const key = this.generateKey(goal, entities, request);
     if (this.cache[key]) {
       delete this.cache[key];
       this.save();

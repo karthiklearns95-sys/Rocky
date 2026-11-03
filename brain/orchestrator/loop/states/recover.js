@@ -2,6 +2,7 @@ import getActiveWindow from '../../../../automation/system/getActiveWindow.js';
 import { execWithTimeout } from '../../../../automation/system/execWithTimeout.js';
 import { recordUIMapFailure } from '#memory/uiMapStore.js';
 import { STATE, DEBUG_MODE } from '../constants.js';
+import { checkPlan } from '../planCheck.js';
 
 /**
  * RECOVER: the last step failed. Try the strategies below in order; the first that finds a way
@@ -52,10 +53,15 @@ async function replanAfterInvalidTool(loop, ctx, { lastError, lastTool }) {
     : `Previous plan failed: tool "${lastTool}" is not allowed for this request. Do not use it.`;
   ctx.history.push({ action: 'constraint', error: constraint });
   const planResponse = await loop.planner.createPlan(
-    ctx.intentData.goal, ctx.intentData.entities, ctx.history, 1, '', ctx.uiMap || {}
+    ctx.intentData.goal, ctx.intentData.entities, ctx.history, 1, '', ctx.uiMap || {}, ctx.userText
   );
   if (planResponse.steps?.length > 0) {
-    ctx.plan = planResponse.steps;
+    const verdict = checkPlan(planResponse.steps, { request: ctx.userText, entities: ctx.intentData?.entities, domain: ctx.domain });
+    if (!verdict.ok) {
+      console.log(`[AgentLoop] Plan check: refused the new plan: ${verdict.reason}.`);
+      return false;
+    }
+    ctx.plan = verdict.plan;
     ctx.currentStepIndex = 0;
     ctx.state = STATE.EXECUTE;
     return true;

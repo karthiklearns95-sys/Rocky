@@ -51,12 +51,12 @@ export const scenarios = [
   },
   {
     name: 'l1_cache_hit', input: intent('calc', { expr: '2+2' }, 'automation', 'calculate'),
-    preload: (cache) => cache.set('calc', { expr: '2+2' }, [{ tool: 'calculate', input: { expression: '2+2' } }]),
+    preload: (cache) => cache.set('calc', { expr: '2+2' }, [{ tool: 'calculate', input: { expression: '2+2' } }], 'calculate'),
     tools: () => ({ calculate: () => ok('4') }), replies: ['Four.'],
   },
   {
     name: 'l1_cache_skipped_for_coordinate_plan_without_map', input: intent('click_it', {}, 'automation', 'click it'),
-    preload: (cache) => cache.set('click_it', {}, [{ tool: 'mouseClick', input: { x: 10, y: 20 } }]),
+    preload: (cache) => cache.set('click_it', {}, [{ tool: 'mouseClick', input: { x: 10, y: 20 } }], 'click it'),
     planResponses: [{ steps: [{ tool: 'calculate', input: { expression: '1+1' } }] }],
     tools: () => ({ calculate: () => ok('2') }),
   },
@@ -195,6 +195,7 @@ export const scenarios = [
   },
 
   // ───────────── limits, abort, background queue ─────────────
+  // A 70-step plan is now refused by the plan check before it runs (planCheck.js caps plans at 10 steps).
   {
     name: 'step_limit_reached', input: intent('long', {}, 'automation', 'long task'),
     planResponses: [{ steps: Array.from({ length: 70 }, (_, i) => ({ tool: 'calculate', input: { expression: `${i}+1` } })) }],
@@ -260,7 +261,7 @@ scenarios.push(
     name: 'l1_cache_plan_is_sanitised', input: intent('note', { app: 'notepad' }, 'automation', 'write "hello there"'),
     preload: (cache) => cache.set('note', { app: 'notepad' }, [
       { tool: 'open_resource', input: { query: '<app>' } }, { tool: 'typeText', input: {} }, { tool: 'waitForAppReady', input: {} },
-    ]),
+    ], 'write "hello there"'),
     script: { windows: (i) => (i < 3 ? explorer : WIN('notepad', 'Untitled - Notepad')) },
     tools: () => ({ open_resource: () => ok('x'), typeText: () => ok('x'), waitForAppReady: () => ok('x') }),
   },

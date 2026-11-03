@@ -23,11 +23,15 @@ export async function handleValidateState(loop, ctx) {
     ctx.currentStepIndex++;
 
     if (ctx.currentStepIndex >= ctx.plan.length) {
-      // Entire plan executed successfully!
-      // 1. Cache in L1 (exact match)
-      workflowCache.set(ctx.intentData.goal, ctx.intentData.entities, ctx.plan);
-      // 2. Save in L2 (semantic RAG)
-      loop.userMemory.saveMemory({ type: 'workflow', content: JSON.stringify(ctx.plan), confidence: 1.0 });
+      // Entire plan executed successfully! Remember it for next time, but only a clean run: a plan
+      // that needed recovery (or was rescued by retries) is not a plan worth replaying.
+      const clean = !ctx.history.some((h) => h.action === 'fail');
+      if (clean) {
+        // 1. Cache in L1 (exact request)
+        workflowCache.set(ctx.intentData.goal, ctx.intentData.entities, ctx.plan, ctx.userText);
+        // 2. Save in L2 (semantic RAG), with the request it answered
+        loop.userMemory.saveMemory({ type: 'workflow', content: JSON.stringify({ request: ctx.userText, plan: ctx.plan }), confidence: 1.0 });
+      }
       rememberEpisode(ctx, 'ok');
 
       ctx.state = STATE.COMPLETE;

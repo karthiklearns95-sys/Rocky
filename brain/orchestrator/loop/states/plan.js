@@ -5,6 +5,7 @@ import { buildPlannerContext } from '#memory/contextManager.js';
 import { semanticRouter } from '../../semanticRouter.js';
 import { withGuard } from '../../../runtime/executionGuard.js';
 import { sanitizePlan } from '../planSanitizer.js';
+import { checkPlan } from '../planCheck.js';
 import { STATE, DEBUG_MODE } from '../constants.js';
 
 /**
@@ -102,15 +103,13 @@ async function planAutomation(loop, ctx) {
   }
 
   // 🧠 7. WORKFLOW CACHE (L1 Cache)
-  const cachedPlan = workflowCache.get(ctx.intentData.goal, ctx.intentData.entities);
+  const cachedPlan = workflowCache.get(ctx.intentData.goal, ctx.intentData.entities, ctx.userText);
   if (cachedPlan) {
     if (planUsesRawCoordinates(cachedPlan) && !ctx.uiMap) {
       if (DEBUG_MODE) console.log(`[AgentLoop] Skipping L1 cache: coordinate plan needs a validated UI map.`);
     } else {
       if (DEBUG_MODE) console.log(`[AgentLoop] 🔁 L1 Cache Hit.`);
-      ctx.plan = sanitizePlan(ctx, cachedPlan);
-      ctx.state = STATE.EXECUTE;
-      return;
+      if (acceptPlan(ctx, sanitizePlan(ctx, cachedPlan), 'saved plan')) return;
     }
   }
 
@@ -123,7 +122,7 @@ async function planAutomation(loop, ctx) {
   try {
     process.emit('aura_telemetry', { status: 'thinking', source: 'L2_Planner' });
     planResponse = await withGuard(
-      loop.planner.createPlan(ctx.intentData.goal, ctx.intentData.entities, [], 1, strictContext, ctx.uiMap || {}),
+      loop.planner.createPlan(ctx.intentData.goal, ctx.intentData.entities, [], 1, strictContext, ctx.uiMap || {}, ctx.userText),
       ctx.signal,
       'planner'
     );
@@ -132,13 +131,32 @@ async function planAutomation(loop, ctx) {
     planResponse = { steps: [] };
   }
 
-  ctx.plan = sanitizePlan(ctx, planResponse.steps || []);
-
-  if (!ctx.plan || ctx.plan.length === 0) {
+  const steps = sanitizePlan(ctx, planResponse.steps || []);
+  if (!steps.length) {
     if (DEBUG_MODE) console.log(`[AgentLoop] Invalid or empty plan generated.`);
     ctx.directResponse = "Grace, I couldn't figure out the steps to do that. Can you rephrase?";
     ctx.state = STATE.COMPLETE;
-  } else {
-    ctx.state = STATE.EXECUTE;
+    return;
   }
+  if (!acceptPlan(ctx, steps, 'new plan')) {
+    ctx.directResponse = "Grace, I'm not sure how to do that. Can you say it another way?";
+    ctx.state = STATE.COMPLETE;
+  }
+}
+
+/**
+ * Run a plan only if it does what Grace asked (planCheck.js). Returns true when the plan was taken.
+ * A refused plan never runs; useless steps in an accepted one are dropped first.
+ */
+function acceptPlan(ctx, steps, source) {
+  const verdict = checkPlan(steps, { request: ctx.userText, entities: ctx.intentData?.entities, domain: ctx.domain });
+  for (const d of verdict.dropped) console.log(`[AgentLoop] Plan check: dropped ${d}.`);
+  if (!verdict.ok) {
+    console.log(`[AgentLoop] Plan check: refused the ${source} for "${ctx.userText}": ${verdict.reason}.`);
+    if (source === 'saved plan') workflowCache.invalidate(ctx.intentData.goal, ctx.intentData.entities, ctx.userText);
+    return false;
+  }
+  ctx.plan = verdict.plan;
+  ctx.state = STATE.EXECUTE;
+  return true;
 }

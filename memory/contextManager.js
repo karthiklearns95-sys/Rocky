@@ -1,5 +1,4 @@
 import getActiveWindow from '../automation/system/getActiveWindow.js';
-import UserMemory from './userMemory.js';
 import RelationalStore from './relational/relationalStore.js';
 import { graphManager } from './graphManager.js';
 import path from 'path';
@@ -21,7 +20,7 @@ export async function buildPlannerContext(userInput, sessionId, aiProvider) {
     
     // We execute Active State, Vector Context, SQLite, and Graph Context in parallel 
     // to completely hide the latency of multi-db querying.
-    const [activeState, vectorContext, sqliteContext, graphContext] = await Promise.all([
+    const [activeState, , sqliteContext, graphContext] = await Promise.all([
         // 1. ACTIVE STATE (Via UIA IPC & System OS)
         (async () => {
             let activeWindow = 'Unknown';
@@ -37,23 +36,9 @@ export async function buildPlannerContext(userInput, sessionId, aiProvider) {
             return { activeWindow, focusState };
         })(),
 
-        // 2. VECTOR CONTEXT (LanceDB via UserMemory)
-        (async () => {
-            let topWorkflow = 'None';
-            try {
-                if (aiProvider) {
-                    const userMem = new UserMemory(aiProvider);
-                    await userMem.initPromise;
-                    const memoryContext = await userMem.retrieveRelevantContext(userInput, 1);
-                    if (memoryContext.workflows && memoryContext.workflows.length > 0) {
-                        topWorkflow = memoryContext.workflows[0];
-                    }
-                }
-            } catch (e) {
-                console.warn('[ContextManager] Failed to fetch vector context:', e.message);
-            }
-            return topWorkflow;
-        })(),
+        // 2. (removed) The "most relevant past workflow" was shown to the planner here. It was chosen by
+        // similarity alone, so the planner was often handed a plan for a different request, and copied it.
+        Promise.resolve(null),
 
         // 3. IMMEDIATE CONVERSATION (SQLite)
         (async () => {
@@ -91,9 +76,6 @@ STRICT PLANNER CONTEXT (L2)
 [ACTIVE SYSTEM STATE]
 Active Window: ${activeState.activeWindow}
 Current UI Focus: ${activeState.focusState}
-
-[RELEVANT PAST WORKFLOW (L1)]
-${typeof vectorContext === 'object' ? JSON.stringify(vectorContext) : vectorContext}
 
 [RECENT DIALOGUE (Last 3 Turns)]
 ${sqliteContext.length > 0 ? sqliteContext.join('\n') : 'No immediate history.'}

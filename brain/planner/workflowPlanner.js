@@ -40,7 +40,7 @@ export default class WorkflowPlanner {
     return true;
   }
 
-  async createPlan(goal, entities, history = [], attempt = 1, ragContext = "", uiMap = {}) {
+  async createPlan(goal, entities, history = [], attempt = 1, ragContext = "", uiMap = {}, request = '') {
     this.uiMap = uiMap;
     console.log(`[WorkflowPlanner] Planning for goal: ${goal}`);
 
@@ -81,9 +81,14 @@ export default class WorkflowPlanner {
       Validated UI Map: none.
       `;
 
+    // What Grace actually said. Before, the planner saw only the goal label ("desktop_automation")
+    // and guessed, often by copying an example below.
+    const asked = String(request || '').trim();
     const prompt = `
       [SYSTEM]
-      Your goal is to generate a JSON workflow for: ${goal}
+      Make a JSON plan of tool steps that does exactly what Grace asked, and nothing else.
+      ${asked ? `Grace said: "${asked.replace(/"/g, "'")}"` : ''}
+      Goal label (a hint only): ${goal}
       Available tools: ${ALLOWED_TOOLS.join(', ')}
 
       [CONTEXT]
@@ -111,25 +116,27 @@ export default class WorkflowPlanner {
       - Use \`analyze_ui\` ONLY when you need to "see" the app because the user asked you to describe it. Do not use it for simple button clicking.
       - Output valid JSON only.
 
-      [EXAMPLE 1: Local App]
-      Input: "play believer on spotify"
+      - Only do what Grace asked. Do not add web searches, typing or extra apps she did not ask for.
+      - Only type text Grace actually said (or text she asked you to write).
+      - The examples below show the FORMAT only. Never copy their apps, sites or text; take every value from what Grace said.
+
+      [EXAMPLE FORMAT: desktop app]
+      Grace said: "<do something in APP>"
       Output: {
         "steps": [
-          { "tool": "open_resource", "input": { "query": "spotify" } },
-          { "tool": "waitForAppReady", "input": { "appName": "spotify" } },
-          { "tool": "focusWindow", "input": { "appName": "spotify" } },
-          { "tool": "desktopClick", "input": { "query": "Search" } },
-          { "tool": "desktopType", "input": { "query": "Search bar", "text": "believer", "pressEnter": true } }
+          { "tool": "open_resource", "input": { "query": "<APP>" } },
+          { "tool": "waitForAppReady", "input": { "appName": "<APP>" } },
+          { "tool": "focusWindow", "input": { "appName": "<APP>" } },
+          { "tool": "desktopClick", "input": { "query": "<BUTTON SHE NAMED>" } }
         ]
       }
 
-      [EXAMPLE 2: Web Workflow]
-      Input: "search youtube for coding tutorials"
+      [EXAMPLE FORMAT: website]
+      Grace said: "<search SITE for THING>"
       Output: {
         "steps": [
-          { "tool": "browserOpen", "input": { "url": "youtube.com" } },
-          { "tool": "browserType", "input": { "query": "search", "text": "coding tutorials", "pressEnter": true } },
-          { "tool": "browserClick", "input": { "query": "video link" } }
+          { "tool": "browserOpen", "input": { "url": "<SITE>" } },
+          { "tool": "browserType", "input": { "query": "search", "text": "<THING>", "pressEnter": true } }
         ]
       }
     `;
@@ -148,7 +155,7 @@ export default class WorkflowPlanner {
       console.error(`[WorkflowPlanner] Attempt ${attempt} failed:`, err.message);
       if (attempt < 3) {
         // Retry with stricter prompt
-        return await this.createPlan(goal, entities, [{ error: err.message }], attempt + 1);
+        return await this.createPlan(goal, entities, [{ error: err.message }], attempt + 1, ragContext, uiMap, request);
       }
       return { steps: [] };
     }
