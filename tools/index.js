@@ -2,7 +2,6 @@ import ToolManager from '#tools/toolManager.js';
 import { execWithTimeout } from '../automation/system/execWithTimeout.js';
 
 // Modular Tools
-import openChromeProfile from '#tools/system/openChromeProfile.js';
 import createFileWithContent from '#tools/system/createFileWithContent.js';
 import openFile from '#tools/system/openFile.js';
 import calculate from '#tools/system/calculate.js';
@@ -10,7 +9,6 @@ import openFolder from '#tools/system/openFolder.js';
 import { mouseClick, typeText, pressKey, scroll } from '#tools/system/guiControl.js';
 import focusWindow from '#tools/system/focusWindow.js';
 import locateUIElement from '#tools/system/locateUIElement.js';
-import sendEmailDirect from '#tools/system/sendEmailDirect.js';
 import openResource from '#tools/system/openResource.js';
 import takeScreenshot from '#tools/system/takeScreenshot.js';
 import waitForAppReady from '#tools/system/waitForAppReady.js';
@@ -32,7 +30,6 @@ toolManager.registerTool('open_resource', openResource);
 toolManager.registerTool('focusWindow', focusWindow);
 toolManager.registerTool('waitForAppReady', waitForAppReady);
 toolManager.registerTool('openFolder', openFolder);
-toolManager.registerTool('openChromeProfile', openChromeProfile);
 toolManager.registerTool('systemControl', async (args) => {
   // Simple system control logic remains here for now
   const action = String(args.action || '');
@@ -83,8 +80,7 @@ toolManager.registerTool('fetchAPI', fetchAPI);
 toolManager.registerTool('ocrSearch', ocrSearch);
 
 
-// 5. Communication
-toolManager.registerTool('sendEmailDirect', sendEmailDirect);
+// 5. Communication: none. The email tool was removed (it sent mail with no confirmation).
 
 // 6. Browser Automation (Playwright)
 toolManager.registerTool('browserOpen', browserOpen);

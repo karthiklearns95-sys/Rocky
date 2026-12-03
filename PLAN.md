@@ -120,7 +120,13 @@ Legend: **Effort** S = under an hour, M = a few hours, L = a day or more. ❓ = 
 
 ## Group H: Latent unsafe tools (🟡 Medium, unreachable today)
 
-- [ ] **H1. Fix or remove: `createFileWithContent`, `openChromeProfile`, `sendEmailDirect`, `fetchAPI`** ❓D4
+- [x] **H1. Fix or remove: `createFileWithContent`, `openChromeProfile`, `sendEmailDirect`, `fetchAPI`** ❓D4
+  - ✅ **Done (D4):**
+    - **Removed** `sendEmailDirect` + `nodemailer`, `openChromeProfile` + the `defaultChromeProfile` config (your profile name), and the unused mail-sent relay in services/preload.
+    - **`fetchAPI`:** http(s) GET only; refuses localhost and private, link-local and CGNAT IPs (also when a public name resolves to one); no redirects; 10 s timeout.
+    - **`createFileWithContent`:** plain file names only, directly on the Desktop.
+    - New `_tests/tools.mjs` (7 tests: Ollama/localhost/private/rebinding/scheme/credentials refused, GET-only + no-redirect, traversal refused with nothing written). Still not in the planner's automation list.
+    - Audit 19 → 18. Lint 0, 25/25 test files, build OK, real app starts with no errors.
   - **Why:**
     - `createFileWithContent`: `..\` escapes the Desktop folder.
     - `openChromeProfile`: `\"` escaping is ignored by `cmd.exe`, so command injection is possible.

@@ -83,12 +83,6 @@ export function initController(mainWindow) {
   });
   ipcMain.handle('get-voice-status', () => lastVoiceStatus);
 
-  // Relay mail events to UI
-  eventBus.on('MAIL_SENT', (data) => {
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send('mail-sent', data);
-    }
-  });
 
   ipcMain.on('speech-ended', () => {
     stateManager.setState('idle');

@@ -16,7 +16,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   onAgentMove: (callback) => ipcRenderer.on('agent-move', (_event, value) => callback(value)),
   setIgnoreMouse: (ignore) => ipcRenderer.send('set-ignore-mouse', ignore),
   dragWindow: (delta) => ipcRenderer.send('drag-window', delta),
-  onMailSent: (callback) => ipcRenderer.on('mail-sent', (_event, value) => callback(value)),
   sendAudioBuffer: (buffer) => ipcRenderer.send('audio-buffer', buffer),
   log: (msg) => ipcRenderer.send('log', msg),
   onAuraTelemetry: (callback) => ipcRenderer.on('aura-telemetry', (_event, value) => callback(value)),
