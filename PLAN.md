@@ -90,7 +90,8 @@ Legend: **Effort** S = under an hour, M = a few hours, L = a day or more. ❓ = 
 
 ## Group F: Dependencies (🟠 High)
 
-- [ ] **F1. Remove unused packages; upgrade nodemailer**
+- [x] **F1. Remove unused packages; upgrade nodemailer**
+  - ✅ **Done:** removed `desktop-screenshot`, `mic`, `whisper-node`, `duck-duck-scrape` (0 importers each; 61 packages gone from the tree). `npm audit --omit=dev`: **29 findings (6 critical) → 19 (1 critical)**. The last critical is `cross-spawn@6` via nut.js's clipboard helper (slow-regex issue, low local risk; needs a nut.js change, left open). nodemailer is not upgraded: it is removed with the email tool in H1 (decision D4). Lint 0, 24/24 test files, vite build OK, real app starts with the 3D view and no errors.
   - **Why:** 29 audit findings (6 critical), mostly from packages never imported: `desktop-screenshot`, `mic`, `whisper-node`, `duck-duck-scrape`.
   - **Files:** `package.json`, `package-lock.json`.
   - **Effort:** S
