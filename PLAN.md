@@ -1,0 +1,158 @@
+# Rocky: action plan
+
+From the audit of `main-ndgkok` @ `f5e8f14`. Order: 🔴 critical, then P0, then 🟠 high, then P1, then the rest.
+Tasks that touch the same files are grouped so each file is opened once.
+
+Legend: **Effort** S = under an hour, M = a few hours, L = a day or more. ❓ = needs your decision (see the end).
+
+---
+
+## Group A: Stop the fake background work (🔴 Critical)
+
+- [ ] **A1. Turn off the file-watch and timed triggers, and the background "worker agent"** ❓D1
+  - **Why:** every PDF/CSV/DOCX/TXT/PNG/JPG landing in Downloads or Desktop (including Rocky's own downloads) spawns a worker thread and an LLM call. The worker runs nothing (it reads `step.action`, but plans use `step.tool`), still reports success, and Rocky says "Hey, your background task is finished." The "write a script…" voice shortcut uses the same path.
+  - **Files:** `brain/orchestrator/initiativeEngine.js`, `brain/orchestrator/agentLoop.js` (start-up + `WORKER_TASK_COMPLETE`), `brain/orchestrator/loop/fastPath.js` (`delegateTask`), `config/app.config.js`.
+  - **Approach:** add `config.initiative.enabled` (default **off**). When off, start no watchers or timers, and route "write a script…" to normal chat instead of the worker. Leave `delegationManager.js` / `workerAgent.js` in place but unused (removal is part of D1).
+  - **Effort:** S
+  - **Verify:**
+    - New test: with the default config, a file created in a watched folder fires no trigger and spawns no worker.
+    - "write a python script…" no longer takes the delegate path.
+    - Agent-loop goldens re-recorded and reviewed.
+
+## Group B: Know what actually works (P0, needs you)
+
+- [ ] **B1. Run the laptop checklist on the current code**
+  - **Why:** the most important recent fixes (125 % click scaling, planner guardrails, quick answers, Rocky ignoring his own voice) have only Linux and mock tests.
+  - **Files:** none (`TESTING.md`, `scripts/check_displays.mjs`, `scripts/calibrate_router.mjs`).
+  - **Approach:** you run it, ideally in a local Claude Code session on the laptop; results feed Groups C and F.
+  - **Effort:** S (your time)
+  - **Verify:** `check_displays` shows OK on both monitors, and each `TESTING.md` item is ticked or has a log.
+
+## Group C: Make "do it" reliable and fast (P0 + 🟠 High; shares `execute.js`)
+
+- [ ] **C1. Send `desktopClick` through the verified click path**
+  - **Why:** the planner is told to use `desktopClick` for every desktop click, but only `mouseClick` gets the before/after screen check and the recovery strategies.
+  - **Files:** `brain/orchestrator/loop/states/execute.js` (`isClick`, around line 58), `tools/desktop/desktopController.js`, `brain/planner/workflowPlanner.js` (prompt rules).
+  - **Approach:** in the execute state, treat `desktopClick {query}` exactly like `mouseClick {label}`: locate with UIA, then OCR, then click, verify and recover. The planner prompt then names one click tool.
+  - **Effort:** M
+  - **Verify:**
+    - New agent-loop scenarios: `desktopClick` gets verified; an unchanged screen triggers recovery.
+    - Goldens reviewed; `npm test`.
+- [ ] **C2. Stop the automatic vision analysis after every app open**
+  - **Why:** after open/focus of an app with no saved map, Rocky screenshots and asks the vision model. It is rejected as `low_confidence`, so it repeats every time and adds seconds of GPU work to "open notepad".
+  - **Files:** `brain/orchestrator/uiMapCoordinator.js` (194–214), `brain/orchestrator/loop/states/execute.js` (lines 83 and 287).
+  - **Approach:** only analyse the screen when asked ("describe my screen") or as a click fallback, never after open/focus.
+  - **Effort:** S
+  - **Verify:** new scenario: open_resource → waitForAppReady → focusWindow makes no `analyze_ui` / vision call; goldens reviewed.
+
+## Group D: Wrong or crashing output (🟠 High, small)
+
+- [ ] **D1. Research answers: stop presenting nothing as "web facts"** ❓D2
+  - **Why:** `webSearch` only opens Google and returns "Rocky searched for X. Amaze.", and that string is fed to the model as "ACTUAL CURRENT FACTS… ABSOLUTE TRUTH". Answers are invented but framed as verified.
+  - **Files:** `brain/orchestrator/loop/states/plan.js` (`answerWithResearch`, 62–75), `tools/system/webSearch.js`.
+  - **Approach:** depends on D2: (a) honest answer, no fake facts, plus the search opened for you; or (b) real results read from Rocky's own browser.
+  - **Effort:** S for (a), M for (b)
+  - **Verify:** scenario: a research question never puts "ABSOLUTE TRUTH" around tool text that isn't search results; for (b), a test with a local results page.
+- [ ] **D2. Fix the `streamSpeak` crash in Rocky's window**
+  - **Why:** `Rocky.jsx:56` calls `streamSpeak`, which is never taken from the hook, so every streamed token throws a ReferenceError.
+  - **Files:** `ui/components/Rocky/Rocky.jsx`.
+  - **Approach:** destructure `streamSpeak` from `useVoiceController`, or remove the token listener if streaming isn't used.
+  - **Effort:** S
+  - **Verify:** eslint `no-undef` clean for the file; `vite build`; run the app here with a streamed reply and see no `[UI error]`.
+
+## Group E: Tooling that catches bugs (🟠 High)
+
+- [ ] **E1. Fix the linter config and the real errors it finds**
+  - **Why:** browser globals applied to Node files give 146 problems, 71 of them false, which is how `streamSpeak` slipped through. `.mjs`/`.cjs` files aren't linted.
+  - **Files:** `eslint.config.js`, plus whatever real errors appear (unused vars, empty catches made explicit).
+  - **Approach:** browser globals for `ui/**`, Node globals elsewhere, include `.mjs`/`.cjs`; fix real findings without changing behaviour.
+  - **Effort:** M
+  - **Verify:** `npm run lint` exits 0; `npm test` still 23/23 or more.
+- [ ] **E2. CI: lint + tests on every push** ❓D5
+  - **Files:** `.github/workflows/ci.yml` (new).
+  - **Approach:** Ubuntu runner: `npm ci`, `npm run lint`, `npm test` (Windows-only tests skip themselves).
+  - **Effort:** S
+  - **Verify:** the workflow runs green on GitHub for this branch.
+
+## Group F: Dependencies (🟠 High)
+
+- [ ] **F1. Remove unused packages; upgrade nodemailer**
+  - **Why:** 29 audit findings (6 critical), mostly from packages never imported: `desktop-screenshot`, `mic`, `whisper-node`, `duck-duck-scrape`.
+  - **Files:** `package.json`, `package-lock.json`.
+  - **Effort:** S
+  - **Verify:** `npm ci`, `npm test`, `npm run build` (vite) and `npm audit --omit=dev` counts before and after, noted here.
+- [ ] **F2. Move speech recognition to `@huggingface/transformers` v3** ❓D3
+  - **Why:** `@xenova/transformers` v2 pins onnxruntime 1.14 (vulnerable, and the source of the ~150 warning lines).
+  - **Files:** `voice/stt/whisperWorker.js`, `scripts/download_models.mjs`, `package.json`, tests.
+  - **Approach:** swap the import and pipeline options; models re-download once.
+  - **Effort:** M
+  - **Verify:** voice tests pass; on the laptop, `npm run models` then speech recognized.
+
+## Group G: Model quality (P1)
+
+- [ ] **G1. Planner bake-off: qwen3.5:4b vs gemma3:4b**
+  - **Files:** `scripts/bench_planner.mjs` (new), `config/app.config.js` (separate planner model option).
+  - **Approach:** about 20 real commands; score valid JSON, plan-check pass, right tools, and seconds per plan. Runs on your laptop.
+  - **Effort:** M
+  - **Verify:** the script prints a table; you pick the winner and we set it as default.
+- [ ] **G2. Calibrate the vector fast path**
+  - **Approach:** you run `node scripts/calibrate_router.mjs`; I set the threshold from its output.
+  - **Effort:** S
+  - **Verify:** the script's suggested value is applied; router tests still pass.
+
+## Group H: Latent unsafe tools (🟡 Medium, unreachable today)
+
+- [ ] **H1. Fix or remove: `createFileWithContent`, `openChromeProfile`, `sendEmailDirect`, `fetchAPI`** ❓D4
+  - **Why:**
+    - `createFileWithContent`: `..\` escapes the Desktop folder.
+    - `openChromeProfile`: `\"` escaping is ignored by `cmd.exe`, so command injection is possible.
+    - `sendEmailDirect`: sends with no confirmation and imports a missing file.
+    - `fetchAPI`: no address checks.
+  - **Files:** `tools/system/{createFileWithContent,openChromeProfile,sendEmailDirect,fetchAPI}.js`, `tools/index.js`.
+  - **Effort:** S–M
+  - **Verify:** unit tests for path containment and injection strings; tools stay out of the planner list unless you decide otherwise.
+
+## Group I: Cleanup and docs (🟡 Medium / 🟢 Low)
+
+- [ ] **I1. Delete dead code** ❓D1
+  - **Files:**
+    - `memory/factStore.js`, `memory/reflectionEngine.js`
+    - `vision/spatialReasoner.js`, `voice/stt/normalizer.js`, `workflows/correctionHandler.js`
+    - `tools/desktop/{elementResolver,windowTracker,desktopSessionStore}.js`, `tools/desktop/uiaController.ps1`
+    - `ui/App.jsx`, `ui/components/Rocky/ModularRobot.jsx`, `ui/animations/*.anim.js` (5 empty)
+    - `validation/verify_*.js` (8)
+    - optionally `brain/orchestrator/{delegationManager,workerAgent}.js`, and unused cloud providers + `openai` / `@google/genai`
+  - **Effort:** S
+  - **Verify:** `npm test`, `npm run lint`, `vite build`; app start-up run here.
+- [ ] **I2. Bring the docs up to date:** README status and tool count, `ROCKY_CRITICAL_ISSUES_REPORT.md` (mark fixed, list open), `TESTING.md`.
+  - **Effort:** S
+  - **Verify:** every claim cross-checked against the code.
+- [ ] **I3. `npm run dev` frees a stale port 5173 first; quieter logs** (DevTools only on request).
+  - **Files:** `scripts/dev_port.mjs`, `package.json`, `ipc/main.cjs`.
+  - **Effort:** S
+  - **Verify:** on the laptop, starting twice no longer fails.
+
+## Group J: Installable app (deferred unless you want it) ❓D6
+
+- [ ] **J1. Make `npm run build` produce a working Windows app**
+  - **What:** `app.isPackaged` instead of `NODE_ENV`; electron-builder config with `asarUnpack` for `.ps1`/native modules; `data/` → `app.getPath('userData')` (moves your memory files, a data migration); Piper/models location.
+  - **Effort:** L
+  - **Verify:** build on Windows, install, run the checklist.
+
+---
+
+## Decisions I need from you
+
+- **D1. Background features and dead code.** OK to switch the file-watch/timer triggers and the background worker **off by default** (A1)? And to **delete** the dead files in I1? I recommend off now and deletion. Also choose between:
+  - **(a)** delete `delegationManager.js`/`workerAgent.js` too; or
+  - **(b)** keep them for a later rebuild.
+- **D2. Web research answers (D1):**
+  - **(a)** quick and honest: Rocky says he can't check the web and opens the search for you; or
+  - **(b)** real results read from Rocky's browser (more work, depends on Google's page layout).
+  - I recommend (a) now, (b) later.
+- **D3. Speech engine upgrade (F2):** breaking change, models re-download once (about 150 MB). Do it now or later?
+- **D4. Risky tools (H1):** fix them, or remove email / file-create / Chrome-profile / fetch entirely? I recommend **remove email and Chrome-profile**, **fix file-create and fetch**, and keep all of them out of the planner.
+- **D5. CI (E2):** OK to add a GitHub Actions workflow? Pushing workflow files can need extra GitHub permission. If the push is refused I'll stop and tell you.
+- **D6. Installable app (J1):** do it now, or keep running Rocky with `npm run dev` for now? It includes moving your memory data to the standard app-data folder, a data move I'd ask before doing. I recommend later.
+
+Rules I'll follow: one task at a time, the smallest complete fix, verify (lint, build, tests, new test where missing), tick here with a one-line note, progress update every 3–5 tasks, and stop and ask if anything fails or grows.
