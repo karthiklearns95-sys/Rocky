@@ -38,8 +38,9 @@ npm test
 
 The first line should say `Running tests with Electron ...`: the tests now run in the same runtime as the app.
 
-**Expected:** `20 of 20 test files passed.` On Windows nothing should be skipped:
-- `smoke.mjs` should say **42 passed, 0 failed** (in the cloud 3 of them were skipped because they need Windows).
+**Expected:** `26 of 26 test files passed.` On Windows nothing should be skipped:
+- `smoke.mjs` should say **41 passed, 0 failed** (in the cloud 38 pass and 3 are skipped because they need Windows).
+- `devport.mjs` should pass: it starts a real Vite on port 5199 and checks Rocky can find and close it with the Windows lookup (this part has only been tested on Linux so far).
 - `ocr_integration.mjs` should run real Windows OCR instead of saying "Skipped".
 
 If any file says **FAIL**, send the FAIL lines.
@@ -62,6 +63,14 @@ node scripts/calibrate_router.mjs
 
 It prints distances and a suggested `ROCKY_ROUTER_MAX_DISTANCE`. Send the whole output and Claude will set the value.
 
+**3b2. Planner model comparison.** Ollama must be running; pull the second model first (`ollama pull qwen3.5:4b`). Takes a few minutes.
+
+```powershell
+node scripts/bench_planner.mjs gemma3:4b qwen3.5:4b
+```
+
+It runs 20 commands through the planner with each model and prints a score and the time per plan. Send the whole output; the better model can then be set with `ROCKY_PLANNER_MODEL`.
+
 **3c. Apps Rocky can see.**
 
 ```powershell
@@ -77,6 +86,8 @@ Start him:
 ```powershell
 npm run dev
 ```
+
+If an old Rocky dev server is still holding port 5173, you should see `[dev] Closed 1 leftover Rocky dev server(s) on port 5173 (PID …)` and Rocky starts normally. If another program holds the port, it is named and left alone. DevTools no longer open by themselves; set `$env:ROCKY_DEVTOOLS = "1"` first if you want them.
 
 **Keep this terminal open.** Its log (lines starting `[STT]`, `[Browser]`, `[SemanticRouter]`, `[AgentLoop]`) is what Claude needs when something goes wrong.
 
@@ -113,6 +124,9 @@ Tick these off. Say "Rocky" first each time.
 - [ ] On a site with an upload button: "upload my resume" (or any file name on your Desktop or in Documents): the file is attached but NOT sent
 - [ ] "Upload my .env file" or anything from `.ssh`: he refuses
 
+**Port check**
+- [ ] Close the terminal running `npm run dev` with the window's X (not Ctrl+C), open a new one and run `npm run dev` again: you see the `[dev] Closed …` line, or nothing at all if the old one had already exited, and Rocky starts
+
 **Memory and personality**
 - [ ] "My brother's name is …", then later "what's my brother's name?"
 - [ ] Rocky's mood changes over the session (he gets happier when things go well)
@@ -120,7 +134,7 @@ Tick these off. Say "Rocky" first each time.
 ## Step 5: What to send Claude
 
 1. Any `FAIL` lines from Step 2.
-2. The full output of `check_displays.mjs` and `calibrate_router.mjs`.
+2. The full output of `check_displays.mjs`, `calibrate_router.mjs` and `bench_planner.mjs`.
 3. For each unticked box: which one, what happened, and the terminal log from around that moment.
 
 Useful switches while testing (set them in PowerShell before `npm run dev`):
@@ -130,4 +144,7 @@ $env:ROCKY_VECTOR_ROUTER = "0"            # turn the fast path off
 $env:ROCKY_ROUTER_MAX_DISTANCE = "0.15"   # loosen or tighten the fast path
 $env:ROCKY_BROWSER_PATH = "C:\Path\To\chrome.exe"   # if Chrome is somewhere unusual
 $env:ROCKY_STT_MODEL = "Xenova/whisper-small.en"    # better hearing, slower
+$env:ROCKY_PLANNER_MODEL = "qwen3.5:4b"   # a different model just for planning
+$env:ROCKY_INITIATIVE = "1"               # background initiative engine (off by default)
+$env:ROCKY_DEVTOOLS = "1"                 # open DevTools with the app
 ```

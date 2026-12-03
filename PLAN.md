@@ -149,7 +149,8 @@ Legend: **Effort** S = under an hour, M = a few hours, L = a day or more. ❓ = 
     - optionally `brain/orchestrator/{delegationManager,workerAgent}.js`, and unused cloud providers + `openai` / `@google/genai`
   - **Effort:** S
   - **Verify:** `npm test`, `npm run lint`, `vite build`; app start-up run here.
-- [ ] **I2. Bring the docs up to date:** README status and tool count, `ROCKY_CRITICAL_ISSUES_REPORT.md` (mark fixed, list open), `TESTING.md`.
+- [x] **I2. Bring the docs up to date:** README status and tool count, `ROCKY_CRITICAL_ISSUES_REPORT.md` (mark fixed, list open), `TESTING.md`.
+  - ✅ **Done:** each claim checked against the code. README: 29 tools (registry rebuilt from `tools/index.js`), initiative/delegation marked off, router threshold 0.12, vision model instead of LLaVA, new switches and audit section. TESTING.md: 26 test files, smoke 41, planner bench step, port check. Report: fixed vs open, each with what was verified. Every file path the docs name exists or is created at run time. **Found:** `npm audit` now reports 48 (4 critical) with an unchanged lockfile because of new advisories; logged as open, not fixed here. Lint 0, 26/26, build OK.
   - **Effort:** S
   - **Verify:** every claim cross-checked against the code.
 - [x] **I3. `npm run dev` frees a stale port 5173 first; quieter logs** (DevTools only on request).
