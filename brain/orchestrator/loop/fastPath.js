@@ -5,6 +5,7 @@ import { loadDisplays } from '../../../automation/system/displays.js';
 import getSystemMetrics from '../../../automation/system/getSystemMetrics.js';
 import { userTextOf } from '../planUtils.js';
 import { DEBUG_MODE } from './constants.js';
+import config from '../../../config/app.config.js';
 
 /**
  * Commands that need no planning at all (volume, screenshot, close window, media keys, move the
@@ -17,7 +18,9 @@ export function fastIntentHandler(input) {
   // No chaining allowed in fast path
   if (lower.includes(' and ') || lower.includes(' then ')) return null;
 
-  if (lower.includes('write a ') && (lower.includes('script') || lower.includes('program') || lower.includes('code'))) {
+  // Handing coding tasks to the background worker only when the initiative features are on: the
+  // worker cannot run any step yet (see initiativeEngine.js), so otherwise this is a normal request.
+  if (config.initiative?.enabled && lower.includes('write a ') && (lower.includes('script') || lower.includes('program') || lower.includes('code'))) {
       return { delegateTask: true };
   }
 

@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
+import config from '../../config/app.config.js';
 
 /**
  * The Initiative Engine
@@ -16,11 +17,16 @@ class InitiativeEngine {
         this.seenFiles = new Set();
     }
 
-    start(agentLoopInstance) {
+    start(agentLoopInstance, { enabled = config.initiative?.enabled } = {}) {
         this.agentLoopInstance = agentLoopInstance;
+        if (!enabled) {
+            console.log('[InitiativeEngine] Background observers are off (set ROCKY_INITIATIVE=1 to turn them on).');
+            return false;
+        }
         console.log(`[InitiativeEngine] 🌟 Starting background observers...`);
         this._setupFileSystemObservers();
         this._setupTimeObservers();
+        return true;
     }
 
     stop() {

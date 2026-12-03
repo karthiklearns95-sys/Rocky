@@ -31,6 +31,14 @@ const config = {
     retrySeedMs: 30 * 1000,
   },
 
+  // Background "initiative" (react to new files in Downloads/Desktop, timed triggers) and the
+  // background worker it hands tasks to. OFF by default: the worker could not run any step yet
+  // reported success ("your background task is finished"). Set ROCKY_INITIATIVE=1 to turn it on
+  // again once it has been rebuilt.
+  initiative: {
+    enabled: env.ROCKY_INITIATIVE === '1',
+  },
+
   // File System
   defaultSavePath: "Desktop", // Relative to USERPROFILE
 

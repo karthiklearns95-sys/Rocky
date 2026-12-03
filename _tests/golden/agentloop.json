@@ -263,8 +263,45 @@
   ]
  },
  "fast_delegate_code_task": {
-  "response": "Grace… I'm assigning a background worker to code that for you right now. You can keep talking to me while it finishes.",
+  "response": "Grace, I couldn't figure out the steps to do that. Can you rephrase?",
   "main": [
+   [
+    "getActiveWindow",
+    "explorer"
+   ],
+   [
+    "getUIElements",
+    {
+     "foregroundOnly": true,
+     "maxElements": 200
+    }
+   ],
+   [
+    "router.deterministic",
+    null
+   ],
+   [
+    "planner.context",
+    "write a python script that prints hello"
+   ],
+   [
+    "telemetry",
+    {
+     "status": "thinking",
+     "source": "L2_Planner"
+    }
+   ],
+   [
+    "planner.createPlan",
+    [
+     "write_a_python_script_that_prints_hello",
+     {},
+     0,
+     1,
+     "PLANNER_CONTEXT",
+     0
+    ]
+   ],
    [
     "getActiveWindow",
     "explorer"
@@ -282,11 +319,24 @@
   ],
   "side": [
    [
-    "delegation.dispatch",
-    {
-     "trigger": "code_generation",
-     "prompt": "write a python script that prints hello"
-    }
+    "facts.extract",
+    "write a python script that prints hello"
+   ],
+   [
+    "graph.getEntityContext",
+    "write a python script that prints hello"
+   ],
+   [
+    "memory.retrieve",
+    "write a python script that prints hello"
+   ],
+   [
+    "workflowCache.get",
+    [
+     "write_a_python_script_that_prints_hello",
+     {},
+     null
+    ]
    ]
   ]
  },

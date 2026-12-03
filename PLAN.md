@@ -9,7 +9,8 @@ Legend: **Effort** S = under an hour, M = a few hours, L = a day or more. ❓ = 
 
 ## Group A: Stop the fake background work (🔴 Critical)
 
-- [ ] **A1. Turn off the file-watch and timed triggers, and the background "worker agent"** ❓D1
+- [x] **A1. Turn off the file-watch and timed triggers, and the background "worker agent"** ❓D1
+  - ✅ **Done:** `config.initiative.enabled` (off unless `ROCKY_INITIATIVE=1`). The engine starts no watchers or timers, and "write a … script" is a normal request. Worker code kept for a later rebuild (D1 b). New `_tests/initiative.mjs` (4 tests); the one changed golden was reviewed. 24/24 test files pass, vite build OK.
   - **Why:** every PDF/CSV/DOCX/TXT/PNG/JPG landing in Downloads or Desktop (including Rocky's own downloads) spawns a worker thread and an LLM call. The worker runs nothing (it reads `step.action`, but plans use `step.tool`), still reports success, and Rocky says "Hey, your background task is finished." The "write a script…" voice shortcut uses the same path.
   - **Files:** `brain/orchestrator/initiativeEngine.js`, `brain/orchestrator/agentLoop.js` (start-up + `WORKER_TASK_COMPLETE`), `brain/orchestrator/loop/fastPath.js` (`delegateTask`), `config/app.config.js`.
   - **Approach:** add `config.initiative.enabled` (default **off**). When off, start no watchers or timers, and route "write a script…" to normal chat instead of the worker. Leave `delegationManager.js` / `workerAgent.js` in place but unused (removal is part of D1).
@@ -141,7 +142,11 @@ Legend: **Effort** S = under an hour, M = a few hours, L = a day or more. ❓ = 
 
 ---
 
-## Decisions I need from you
+## Decisions (answered: all recommendations accepted)
+
+D1: off by default, delete dead code, keep the worker for later (b). D2: (a). D3: later. D4: remove email + Chrome-profile, fix file-create + fetch. D5: yes. D6: later.
+
+### Original questions
 
 - **D1. Background features and dead code.** OK to switch the file-watch/timer triggers and the background worker **off by default** (A1)? And to **delete** the dead files in I1? I recommend off now and deletion. Also choose between:
   - **(a)** delete `delegationManager.js`/`workerAgent.js` too; or
