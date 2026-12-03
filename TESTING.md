@@ -16,7 +16,7 @@ npm install
 npm run doctor
 ```
 
-`npm install` now also fetches the build of the SQLite library that works **inside Electron** (the app's runtime). Before this, the knowledge graph quietly turned itself off in the app. `npm run doctor` checks everything Rocky needs and prints a `fix:` line for each problem. Send its output if anything says PROBLEM.
+Rocky now runs on **Electron 45**. `npm install` checks that the SQLite library works **inside Electron** (the app's runtime) and prints `[native] better-sqlite3 works in Electron 45...`; the first `npm run dev` or `npm test` may pause once while Electron downloads itself (Electron 45 no longer downloads during `npm install`). `npm run doctor` checks everything Rocky needs and prints a `fix:` line for each problem. Send its output if anything says PROBLEM.
 
 ## Step 1: One-time setup (skip any you already did)
 

@@ -223,7 +223,7 @@ The email tool (`sendEmailDirect`, sent mail with no confirmation) and `openChro
 - **No fake background work:** the initiative engine and delegation workers are off unless `ROCKY_INITIATIVE=1`.
 - **Clicks are checked:** UI Automation clicks go through the same verified `mouseClick` path as everything else, and a point found by OCR or vision during recovery is kept instead of being thrown away. Opening an app no longer runs a vision analysis.
 - **Honest research answers:** the research prompt says what Rocky can actually do instead of claiming "absolute truth".
-- **Safer tools:** `fetchAPI` only fetches public http(s) addresses (no localhost, private networks or redirects); `createFileWithContent` puts plain names on the Desktop; the email and Chrome-profile tools are gone. Unused, vulnerable packages were removed (`npm audit` 29 → 18 findings at the time; newer advisories raised it to 48, and in-range upgrades brought it back to 20 with no criticals; see `ROCKY_CRITICAL_ISSUES_REPORT.md`).
+- **Safer tools:** `fetchAPI` only fetches public http(s) addresses (no localhost, private networks or redirects); `createFileWithContent` puts plain names on the Desktop; the email and Chrome-profile tools are gone. Unused, vulnerable packages were removed (`npm audit` 29 → 18 findings at the time; newer advisories raised it to 48; in-range upgrades and Electron 45 brought it to 19 with no criticals; see `ROCKY_CRITICAL_ISSUES_REPORT.md`).
 - **Dead code removed:** 24 unused files (old fact store, reflection engine, window tracker, empty animation files, old verify scripts and more).
 - **Tooling:** ESLint now checks the whole repo; GitHub Actions CI runs lint, build and `npm test` on every push.
 - **Developer comfort:** `npm run dev` closes a leftover Rocky dev server on port 5173 first (never other programs), and DevTools open only with `ROCKY_DEVTOOLS=1`.
@@ -235,7 +235,7 @@ The email tool (`sendEmailDirect`, sent mail with no confirmation) and `openChro
 
 - **Models:** `ollama pull gemma3:4b` and `ollama pull nomic-embed-text`. Use another model by setting `ROCKY_BRAIN_MODEL` (or only for planning, `ROCKY_PLANNER_MODEL`).
 - **Switches:** `ROCKY_INITIATIVE=1` turns on the background initiative engine (off by default); `ROCKY_DEVTOOLS=1` opens DevTools with `npm run dev`.
-- **Health check:** `npm run doctor` checks Node, the compiled libraries inside Electron, Ollama and its models, Whisper, Piper, Chrome and the Windows worker, with a fix for each problem. `npm install` runs `npm run native`, which installs the Electron build of better-sqlite3 (the plain-Node build made the knowledge graph switch itself off inside the app).
+- **Health check:** `npm run doctor` checks Node, the compiled libraries inside Electron, Ollama and its models, Whisper, Piper, Chrome and the Windows worker, with a fix for each problem. `npm install` runs `npm run native`, which checks that better-sqlite3 loads inside Electron (since better-sqlite3 13 one prebuilt Node-API file works in Node and Electron alike; if it fails, the knowledge graph would switch itself off, so the script names the fix).
 - **Tests:** `npm test` runs every test file inside Electron's runtime (the same one the app uses; `ROCKY_TEST_RUNTIME=node` for plain Node) and prints one summary (see `TESTING.md` for the full laptop checklist). Individually: `node _tests/<name>.mjs` for any of the 26 test files in `_tests/` (some tests need Windows or `npm install`; `PWSH=/path/to/pwsh` also runs the real worker script under PowerShell 7). CI runs lint, `vite build` and `npm test` on every push (`.github/workflows/ci.yml`).
 
 Large binaries and per-machine data are **not** stored in git:
@@ -250,7 +250,7 @@ Large binaries and per-machine data are **not** stored in git:
 
 | Layer | Technology |
 |---|---|
-| **Framework** | Electron 41 + Node.js (ESM) |
+| **Framework** | Electron 45 + Node.js (ESM) |
 | **UI** | React 19, Vite 6, Three.js (3D avatar) |
 | **AI Inference** | Ollama (one multimodal model, default `gemma3:4b`, set in `config/app.config.js` or `ROCKY_BRAIN_MODEL`). An OpenAI provider exists in code but is switched off (`useLocal = true` in `brain/index.js`) |
 | **OS Automation** | Nut.js, PowerShell UIA, WinRT OCR, `screenshot-desktop` |

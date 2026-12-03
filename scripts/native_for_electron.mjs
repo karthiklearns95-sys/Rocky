@@ -1,10 +1,10 @@
-// Make the SQLite library (better-sqlite3) work inside Electron.   npm run native
+// Check that the SQLite library (better-sqlite3) works inside Electron.   npm run native
 // Runs automatically after `npm install`.
 //
-// better-sqlite3 is compiled code, and a build works in ONE runtime: `npm install` fetches the build
-// for plain Node, but Rocky runs inside Electron, whose Node is different, so the knowledge graph
-// would silently switch itself off. This downloads the ready-made Electron build (no compiler
-// needed). The tests run inside Electron too (npm test), so they check exactly what the app uses.
+// Since better-sqlite3 13 the package ships one prebuilt file per platform made with Node-API, which
+// works in plain Node and in Electron alike, so nothing has to be downloaded or compiled any more.
+// This only checks it (the knowledge graph would otherwise switch itself off silently). The tests run
+// inside Electron too (npm test), so they check exactly what the app uses.
 import fs from 'fs';
 import path from 'path';
 import { spawnSync } from 'child_process';
@@ -28,17 +28,13 @@ const el = electronInfo();
 if (!el) { console.log('[native] Electron is not installed yet; nothing to do.'); process.exit(0); }
 const sqliteDir = path.dirname(require.resolve('better-sqlite3/package.json'));
 
-if (worksInElectron(el.bin) === 'OK') { console.log(`[native] better-sqlite3 already works in Electron ${el.version}.`); process.exit(0); }
+const result = worksInElectron(el.bin);
+if (result === 'OK') { console.log(`[native] better-sqlite3 works in Electron ${el.version}.`); process.exit(0); }
 
-console.log(`[native] Fetching the better-sqlite3 build for Electron ${el.version}...`);
-const prebuild = require.resolve('prebuild-install/bin.js');
-const r = spawnSync(process.execPath, [prebuild, '--runtime', 'electron', '--target', el.version], { cwd: sqliteDir, stdio: 'inherit' });
-const after = worksInElectron(el.bin);
-if (r.status === 0 && after === 'OK') {
-  console.log('[native] Done: the knowledge graph works inside Rocky.');
-  process.exit(0);
-}
-// Never fail `npm install` over this; say clearly what is wrong and how to fix it.
-console.warn(`[native] Could not get a working build (${after}).`);
-console.warn('[native] Fix: npx @electron/rebuild -f -w better-sqlite3   (needs the Visual Studio C++ build tools), then npm run doctor');
+// A locally compiled build is loaded before the prebuilt one (better-sqlite3 13.2), so a leftover
+// build for another runtime is the usual cause. Never fail `npm install` over this.
+const leftover = path.join(sqliteDir, 'build');
+console.warn(`[native] better-sqlite3 does not load inside Electron ${el.version} (${result}).`);
+if (fs.existsSync(leftover)) console.warn(`[native] Fix: delete the folder ${leftover} (an old compiled build), then npm run doctor`);
+else console.warn('[native] Fix: delete node_modules\\better-sqlite3, run npm install again, then npm run doctor');
 process.exit(0);
