@@ -1,16 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
-export default function useVoiceController(onWakeWord, onSpeechResult) {
-  const [isListening, setIsListening] = useState(false);
-  const [sttStatus, setSttStatus] = useState('Initializing...');
-  const [currentTranscript, setCurrentTranscript] = useState('');
-  const recognitionRef = useRef(null);
+// Speech recognition in the window is disabled: Rocky hears through the Node.js side (Whisper), so the
+// status is fixed and the two callbacks are kept only for the existing call signature.
+export default function useVoiceController(_onWakeWord, _onSpeechResult) {
+  const [, setIsListening] = useState(false);
+  const [sttStatus] = useState('Native Windows STT Active (Backend)');
+  const [currentTranscript] = useState('');
   const synthRef = useRef(window.speechSynthesis);
-
-  useEffect(() => {
-    // UI STT is disabled. Native STT is running in the Node.js backend.
-    setSttStatus('Native Windows STT Active (Backend)');
-  }, [onWakeWord, onSpeechResult, isListening]);
 
   // Start the background listening loop
   const startBackgroundListening = () => {
@@ -22,7 +18,6 @@ export default function useVoiceController(onWakeWord, onSpeechResult) {
   };
 
   const sentenceBuffer = useRef('');
-  const isSpeakingRef = useRef(false);
 
   // Streaming TTS method
   const streamSpeak = (token) => {

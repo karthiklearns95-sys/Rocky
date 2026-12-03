@@ -82,7 +82,7 @@ export function rankElements(elements, query, { minScore = 0.5 } = {}) {
 
   // Best score first; between equals prefer the smaller (more specific) control.
   ranked.sort((a, b) => b.score - a.score || a.area - b.area);
-  return ranked.map(({ area, score, ...rest }) => ({ ...rest, score: Math.min(1, Math.round(score * 100) / 100) }));
+  return ranked.map(({ area: _area, score, ...rest }) => ({ ...rest, score: Math.min(1, Math.round(score * 100) / 100) }));
 }
 
 /**

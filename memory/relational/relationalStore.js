@@ -64,7 +64,7 @@ export default class RelationalStore {
       try {
         const raw = fs.readFileSync(this.jsonPath, 'utf8');
         this.data = JSON.parse(raw);
-      } catch (e) {
+      } catch {
         console.error('[RelationalStore] Failed to load JSON fallback data.');
       }
     }

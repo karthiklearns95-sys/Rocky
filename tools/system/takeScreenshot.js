@@ -49,7 +49,7 @@ export default async function takeScreenshot() {
     await screenshot({ filename: screenshotPath });
     await open(screenshotPath);
     return `Rocky captured your screen and opened it for you.`;
-  } catch (err) {
+  } catch {
     console.warn('[Tool: takeScreenshot] screenshot-desktop failed, trying PowerShell CopyFromScreen...');
   }
 

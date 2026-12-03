@@ -114,6 +114,7 @@ await test('a missing executable fails cleanly (no crash of the caller)', async 
 
 await test('the worker script is plain ASCII (Windows PowerShell 5.1 reads BOM-less files as ANSI)', () => {
   const text = fs.readFileSync(path.join(here, '..', 'automation', 'system', 'rockyWorker.ps1'), 'utf8');
+  // eslint-disable-next-line no-control-regex -- the range 0x00-0x7f is exactly "plain ASCII"
   assert.ok(/^[\x00-\x7f]*$/.test(text), 'non-ASCII character found in rockyWorker.ps1');
 });
 

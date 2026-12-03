@@ -141,6 +141,7 @@ if (PWSH && fs.existsSync(PWSH)) {
     const { execFileSync } = await import('child_process');
     const out = execFileSync(PWSH, ['-NoProfile', '-Command', `$e=$null;$t=$null;[void][System.Management.Automation.Language.Parser]::ParseFile('${script}',[ref]$t,[ref]$e); $e.Count`], { env: { ...process.env, DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: '1' } }).toString().trim();
     assert.equal(out, '0');
+    // eslint-disable-next-line no-control-regex -- the range 0x00-0x7f is exactly "plain ASCII"
     assert.ok(/^[\x00-\x7f]*$/.test(fs.readFileSync(script, 'utf8')), 'non-ASCII character in windowsSpeech.ps1');
   });
   await test('with no usable microphone it reports no_microphone, and the supervisor retries patiently without spamming', async () => {

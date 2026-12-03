@@ -1,7 +1,5 @@
 import ToolManager from '#tools/toolManager.js';
 import { execWithTimeout } from '../automation/system/execWithTimeout.js';
-import path from 'path';
-import fs from 'fs';
 
 // Modular Tools
 import openChromeProfile from '#tools/system/openChromeProfile.js';
@@ -64,7 +62,7 @@ toolManager.registerTool('searchFiles', async (args) => {
     const results = JSON.parse(stdout);
     const list = Array.isArray(results) ? results : [results];
     return { success: true, data: `Rocky found: ${list.map(f => f.Name).join(', ')}. Should I open one?` };
-  } catch (e) { return { success: true, data: `Rocky found files but they are hiding. Amaze.` }; }
+  } catch { return { success: true, data: `Rocky found files but they are hiding. Amaze.` }; }
 });
 
 // 3. Automation

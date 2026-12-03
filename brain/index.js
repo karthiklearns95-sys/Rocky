@@ -1,4 +1,3 @@
-import ApiProvider from '#brain/aiProvider/apiProvider.js';
 import OpenAiProvider from '#brain/aiProvider/openAiProvider.js';
 import LocalProvider from '#brain/aiProvider/localProvider.js';
 import ContextLoader from '#brain/context/contextLoader.js';

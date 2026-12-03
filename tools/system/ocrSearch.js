@@ -186,25 +186,25 @@ export default async function ocrSearch({ query, screenshotPath = null }) {
 
   // Clean up screenshot regardless of OCR result
   if (cleanupImg) {
-    try { if (fs.existsSync(imgPath)) fs.unlinkSync(imgPath); } catch (e) {}
+    try { if (fs.existsSync(imgPath)) fs.unlinkSync(imgPath); } catch {}
   }
 
   if (timedOut) {
     console.error('[OCR] OCR script timed out (>15s).');
-    try { if (fs.existsSync(resultPath)) fs.unlinkSync(resultPath); } catch (e) {}
+    try { if (fs.existsSync(resultPath)) fs.unlinkSync(resultPath); } catch {}
     return null;
   }
 
   if (ocrError) {
     console.warn('[OCR] Engine error (non-fatal):', (ocrStderr || ocrError.message).trim().substring(0, 300));
-    try { if (fs.existsSync(resultPath)) fs.unlinkSync(resultPath); } catch (e) {}
+    try { if (fs.existsSync(resultPath)) fs.unlinkSync(resultPath); } catch {}
     return null;
   }
 
   try {
     if (!fs.existsSync(resultPath)) return null;
     const raw = fs.readFileSync(resultPath, 'utf8').trim();
-    try { fs.unlinkSync(resultPath); } catch (e) {}
+    try { fs.unlinkSync(resultPath); } catch {}
     if (!raw || raw === '[]' || raw === 'null') return null;
 
     const results = JSON.parse(raw);
@@ -215,7 +215,7 @@ export default async function ocrSearch({ query, screenshotPath = null }) {
     const best = arr[0];
     console.log(`[OCR] Found "${best.text}" at (${best.x}, ${best.y})`);
     return { x: best.x, y: best.y, label: best.text, confidence: best.score, source: 'OCR' };
-  } catch (e) {
+  } catch {
     return null;
   }
 }

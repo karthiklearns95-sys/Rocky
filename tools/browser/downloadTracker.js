@@ -23,6 +23,7 @@ const RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
 /** A file name that is safe to create on Windows: no path parts, no illegal characters, not a device name. */
 export function safeFileName(name) {
   let n = String(name ?? '').replace(/\\/g, '/').split('/').pop();
+  // eslint-disable-next-line no-control-regex -- control characters are exactly what must go
   n = n.replace(/[\u0000-\u001f<>:"|?*]/g, '_').replace(/[. ]+$/, '').replace(/^\.+/, '').trim();
   if (!n) n = 'download';
   if (RESERVED.test(n)) n = `_${n}`;

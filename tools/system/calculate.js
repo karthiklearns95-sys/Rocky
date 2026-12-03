@@ -27,7 +27,6 @@ export default async function calculate(args) {
 
     if (!safe) return `Grace, Rocky cannot parse "${expression}" as a math expression.`;
 
-    // eslint-disable-next-line no-new-func
     const result = Function(`"use strict"; return (${safe})`)();
 
     if (typeof result !== 'number' || !isFinite(result)) {

@@ -31,7 +31,7 @@ export async function captureDisplayFrame(display, { worker = tryWorker, fallbac
   } catch (err) {
     if (!display.primary || !fallback) throw err;
     const buf = await fallback();
-    if (!isPng(buf)) throw new Error('screen capture did not return a PNG');
+    if (!isPng(buf)) throw new Error('screen capture did not return a PNG', { cause: err });
     return { ...decodePng(buf), origin: { x: display.x, y: display.y } };
   }
 }

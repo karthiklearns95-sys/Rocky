@@ -252,7 +252,7 @@ export const scenarios = [
   {
     name: 'background_task_queued_while_busy', input: intent('calc', {}, 'automation', 'calc'),
     planResponses: [{ steps: [{ tool: 'calculate', input: { expression: '1' } }] }],
-    tools: (h) => ({ calculate: () => ok('1') }),
+    tools: () => ({ calculate: () => ok('1') }),
     drive: async (loop, h, input) => {
       const p = loop.run(input, {});
       await loop.handleProactiveTrigger({ trigger: 'cleanup', prompt: 'tidy' }); // arrives while busy

@@ -9,7 +9,7 @@ export default class BaseProvider {
    * @param {object} options (e.g. temperature, maxTokens)
    * @returns {Promise<string>}
    */
-  async generate(prompt, options = {}) {
+  async generate(prompt, _options = {}) {
     throw new Error('Method "generate" must be implemented.');
   }
 
@@ -20,7 +20,7 @@ export default class BaseProvider {
    * @param {object} schema (JSON schema for output)
    * @returns {Promise<object>}
    */
-  async generateStructured(prompt, schema, options = {}) {
+  async generateStructured(prompt, schema, _options = {}) {
     throw new Error('Method "generateStructured" must be implemented.');
   }
 }

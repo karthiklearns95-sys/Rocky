@@ -36,7 +36,7 @@ const QUIET_ONLY_HALLUCINATIONS = new Set([
 ]);
 
 /** Non-speech markers Whisper writes in brackets/parentheses/notes: never a command. */
-const MARKER = /^[\s\[\(♪*]*[a-z _-]*(blank_audio|silence|music|noise|inaudible|applause|laughter|sighs?)[a-z _-]*[\s\]\)♪*]*$/i;
+const MARKER = /^[\s[(♪*]*[a-z _-]*(blank_audio|silence|music|noise|inaudible|applause|laughter|sighs?)[a-z _-]*[\s\])♪*]*$/i;
 
 /**
  * Is this transcript a hallucination rather than speech?

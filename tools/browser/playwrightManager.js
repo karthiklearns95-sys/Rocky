@@ -13,7 +13,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
  * show up next to real tabs over CDP. They are not tabs Grace can see, so Rocky never works in them.
  */
 export function isRealTab(page) {
-  let url = '';
+  let url;
   try { url = page.url(); } catch { return false; }
   return !/^(chrome-extension|devtools|chrome-untrusted|chrome-search):/i.test(url)
     && !/^chrome:\/\/(newtab-footer|omnibox-popup|tab-search|tabstrip|webui-)/i.test(url);

@@ -57,7 +57,7 @@ export default class AppActionMapper {
     if (fs.existsSync(filePath)) {
       try {
         return JSON.parse(fs.readFileSync(filePath, 'utf8'));
-      } catch (e) {
+      } catch {
         return null;
       }
     }

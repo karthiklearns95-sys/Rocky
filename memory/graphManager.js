@@ -361,7 +361,7 @@ export class GraphManager {
             ORDER BY created_at DESC LIMIT ?`).all(...words.map(w => `%${w}%`), limit));
         }
       }
-      return [...out.values()].map(({ id, ...rest }) => rest);
+      return [...out.values()].map(({ id: _id, ...rest }) => rest);
     } catch (e) {
       console.warn('[GraphManager] Episode recall failed:', e.message);
       return [];

@@ -47,12 +47,12 @@ export class DomResolver {
     const q = parseQuery(query, roleHint);
     if (!q.raw) return null;
     const deadline = Date.now() + timeoutMs;
-    do {
+    for (;;) {
       const hit = await this._attempt(q, roleHint);
       if (hit) return hit;
       if (Date.now() + intervalMs >= deadline) break;
       await new Promise((r) => setTimeout(r, intervalMs));
-    } while (true);
+    }
     return null;
   }
 

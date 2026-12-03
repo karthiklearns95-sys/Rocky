@@ -86,7 +86,7 @@ await test('left / right / up / down find the neighbour in that direction', () =
   assert.equal(neighborDisplay(RIGHT_EXTERNAL, RIGHT_EXTERNAL[0], 'right').name, 'EXT');
 });
 await test('"next" and "previous" cycle through the displays left to right', () => {
-  const [a, b, c] = TRIPLE;
+  const [a, , c] = TRIPLE;
   assert.equal(neighborDisplay(TRIPLE, a, 'next').name, 'B');
   assert.equal(neighborDisplay(TRIPLE, c, 'next').name, 'A', 'wraps around');
   assert.equal(neighborDisplay(TRIPLE, a, 'previous').name, 'C');

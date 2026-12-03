@@ -43,7 +43,7 @@ export default async function sendEmailDirect(args) {
     try {
       const { default: eventBus } = await import('../../controller/eventBus.js');
       eventBus.emit('MAIL_SENT', { recipient, subject, timestamp: new Date().toISOString() });
-    } catch (e) {}
+    } catch {}
 
     return { success: true, data: `Grace, Rocky sent the email to ${recipient} directly.` };
   } catch (err) {

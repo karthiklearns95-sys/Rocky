@@ -74,7 +74,8 @@ Legend: **Effort** S = under an hour, M = a few hours, L = a day or more. ❓ = 
 
 ## Group E: Tooling that catches bugs (🟠 High)
 
-- [ ] **E1. Fix the linter config and the real errors it finds**
+- [x] **E1. Fix the linter config and the real errors it finds**
+  - ✅ **Done:** `eslint.config.js`: browser globals for `ui/`, Node globals elsewhere, `.mjs`/`.cjs` included, house rules (`_`-prefixed = deliberately unused, empty catch = deliberately ignored). 57 real findings fixed without behaviour changes: unused imports and variables, `catch (e)` to `catch`, `cause` on re-thrown errors, browser-side `document` declared, intentional control-character regexes marked, the brain import in `services/index.js` kept as a side-effect import, and the unused STT state in `useVoiceController` removed. `npm run lint`: **0 problems, exit 0** (was 146). 24/24 test files, vite build OK, real app: 3D canvas renders, no renderer or main errors.
   - **Why:** browser globals applied to Node files give 146 problems, 71 of them false, which is how `streamSpeak` slipped through. `.mjs`/`.cjs` files aren't linted.
   - **Files:** `eslint.config.js`, plus whatever real errors appear (unused vars, empty catches made explicit).
   - **Approach:** browser globals for `ui/**`, Node globals elsewhere, include `.mjs`/`.cjs`; fix real findings without changing behaviour.
@@ -126,7 +127,8 @@ Legend: **Effort** S = under an hour, M = a few hours, L = a day or more. ❓ = 
 
 ## Group I: Cleanup and docs (🟡 Medium / 🟢 Low)
 
-- [ ] **I1. Delete dead code** ❓D1
+- [x] **I1. Delete dead code** ❓D1
+  - ✅ **Done** (moved before E1 so lint isn't fixed in files about to go): 24 files removed: factStore, reflectionEngine, spatialReasoner, normalizer, correctionHandler, elementResolver, windowTracker, desktopSessionStore, uiaController.ps1, App.jsx, ModularRobot.jsx, 5 empty animation files, 8 validation scripts. Each checked to have no importer; the only one was a smoke test that checked windowTracker exports a function, removed with it. The worker (D1 b) and cloud providers are kept. 24/24 test files, vite build OK, real app starts with no load errors.
   - **Files:**
     - `memory/factStore.js`, `memory/reflectionEngine.js`
     - `vision/spatialReasoner.js`, `voice/stt/normalizer.js`, `workflows/correctionHandler.js`

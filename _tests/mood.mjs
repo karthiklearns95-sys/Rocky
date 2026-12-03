@@ -140,7 +140,7 @@ const careFirst = async () => {
 };
 const askWhenNoCare = async () => {
   const sent = [];
-  const p = new PresenceManager({ emit: (ev, payload) => sent.push(ev) }, {
+  const p = new PresenceManager({ emit: (ev) => sent.push(ev) }, {
     care: () => null,
     curiosity: { nextQuestion: async () => ({ key: 'k', text: 'Who is Mugdha?' }), markAsked: () => {} },
     canSpeak: () => true,

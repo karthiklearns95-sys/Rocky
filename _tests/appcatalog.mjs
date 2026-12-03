@@ -10,7 +10,7 @@ async function test(name, fn) {
   try { await fn(); console.log(`  ✅ ${name}`); passed++; }
   catch (e) { console.error(`  ❌ ${name}\n     ${e.message}`); failed++; }
 }
-const origLog = console.log, origWarn = console.warn;
+const origWarn = console.warn;
 
 // What Get-StartApps really returns: classic apps as {KnownFolder}\path\app.exe, Store apps as Package!App.
 const START_APPS = [

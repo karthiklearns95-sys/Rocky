@@ -1,4 +1,4 @@
-import React, { useRef, useMemo, useEffect } from 'react';
+import { useRef, useMemo, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import RockyModelLoader from './RockyModelLoader';
 import RockyAnimationController from './RockyAnimationController';

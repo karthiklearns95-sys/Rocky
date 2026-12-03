@@ -1,7 +1,7 @@
 import voiceController from '#voice/voiceController.js';
 import stateManager from '#services/stateManager.js';
 import eventBus from '#services/eventBus.js';
-import brain from '#brain/index.js'; // Importing initializes the brain
+import '#brain/index.js'; // Importing initializes the brain
 import { ipcMain, screen } from 'electron';
 import { planOverlayMove, refitBounds, applyBounds } from '../ipc/overlayPlacement.js';
 

@@ -16,7 +16,7 @@ relationalDb.init();
  * Constructs a bounded, deterministic snapshot of the world state,
  * eliminating infinite token bloat from naive chat histories.
  */
-export async function buildPlannerContext(userInput, sessionId, aiProvider) {
+export async function buildPlannerContext(userInput, _sessionId, _aiProvider) {
     
     // We execute Active State, Vector Context, SQLite, and Graph Context in parallel 
     // to completely hide the latency of multi-db querying.
@@ -53,7 +53,7 @@ export async function buildPlannerContext(userInput, sessionId, aiProvider) {
                             LIMIT 3
                         `).all();
                         recentDialog = logs.map(l => `[${l.event}] ${l.details}`).reverse();
-                    } catch (e) {
+                    } catch {
                         // Silent fallback
                     }
                 }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import RockyCanvas from './RockyCanvas';
 import useVoiceController from './useVoiceController';
 import useRockyMovement from './useRockyMovement';
@@ -95,6 +95,7 @@ export default function Rocky() {
     return () => {
       stopBackgroundListening();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once: these register the window's IPC listeners; re-running would register duplicates
   }, []);
 
   const handleKeyDown = (e) => {

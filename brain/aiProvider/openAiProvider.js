@@ -55,7 +55,7 @@ export default class OpenAiProvider extends BaseProvider {
         return JSON.parse(rawText);
       } catch (parseError) {
         console.error('[OpenAiProvider] Failed to parse structured output:', rawText);
-        throw new Error('LLM did not return valid JSON');
+        throw new Error('LLM did not return valid JSON', { cause: parseError });
       }
     } catch (error) {
       console.error('[OpenAiProvider] Error generating structured data:', error);

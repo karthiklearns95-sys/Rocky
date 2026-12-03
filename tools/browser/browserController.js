@@ -1,3 +1,4 @@
+/* global document -- used inside page.evaluate(), which runs in the browser page */
 import { playwrightManager as defaultManager } from './playwrightManager.js';
 import { DomResolver } from './domResolver.js';
 

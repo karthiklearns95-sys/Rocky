@@ -3,9 +3,8 @@
  */
 import assert from 'assert/strict';
 import { encodePng, decodePng, isPng } from '../automation/system/png.js';
-import { makeFingerprint } from '../tools/system/screenProbe.js';
 import {
-  beginClickVerification, finishClickVerification, diffFingerprints, buildNoiseMask,
+  beginClickVerification, finishClickVerification,
 } from '../tools/system/verifyExecution.js';
 
 let passed = 0, failed = 0;

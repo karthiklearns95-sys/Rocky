@@ -1,3 +1,4 @@
+/* global document -- used inside page.evaluate(), which runs in the browser page */
 /**
  * Browser downloads and uploads: node _tests/transfers.mjs
  * File-safety tests always run; the download/upload tests drive a REAL Chrome/Chromium (see browser.mjs).
@@ -8,7 +9,7 @@ import os from 'os';
 import path from 'path';
 import http from 'http';
 import { chromium } from 'playwright-core';
-import { isSensitivePath, checkUploadable, resolveUserFile, rockyDataDir, defaultSearchRoots } from '../tools/browser/fileSafety.js';
+import { isSensitivePath, checkUploadable, resolveUserFile, rockyDataDir } from '../tools/browser/fileSafety.js';
 import { isRiskyFile, formatBytes, DownloadTracker, safeFileName, uniqueName } from '../tools/browser/downloadTracker.js';
 import { browserDownload, browserUpload } from '../tools/browser/transferController.js';
 import { findBrowser, probeEndpoint } from '../tools/browser/chromeLauncher.js';

@@ -44,7 +44,7 @@ await test('UI tree: second read is served from cache; an action clears it', asy
   screenChanged();
   const before = (await stats()).uia || 0;
   const a = await getUIElements({ foregroundOnly: true, maxElements: 300 });
-  const b = await getUIElements({ foregroundOnly: true, maxElements: 300 });
+  await getUIElements({ foregroundOnly: true, maxElements: 300 });           // second read: served from the cache
   assert.equal(a.success, true);
   assert.equal(((await stats()).uia || 0) - before, 1, 'one worker call for two reads');
   screenChanged();

@@ -65,7 +65,7 @@ export default class ApiProvider extends BaseProvider {
         return JSON.parse(sanitized);
       } catch (parseError) {
         console.error('[ApiProvider] Failed to parse structured output:', rawText);
-        throw new Error('LLM did not return valid JSON');
+        throw new Error('LLM did not return valid JSON', { cause: parseError });
       }
     });
   }

@@ -19,17 +19,6 @@ const MEDIA_APPS = new Set([
   'winamp', 'winamp.exe',
 ]);
 
-// Apps that expose rich UIA accessibility trees
-const UIA_RICH_APPS = new Set([
-  'notepad.exe', 'wordpad.exe', 'mspaint.exe', 'calc.exe',
-  'explorer.exe', 'taskmgr.exe', 'control.exe',
-  'code',                       // VS Code
-  'slack.exe', 'teams.exe', 'discord.exe', 'zoom.exe',
-  'chrome.exe', 'msedge.exe', 'firefox.exe',
-  'powershell.exe', 'cmd.exe', 'wt.exe',
-  'outlook.exe', 'winword.exe', 'excel.exe', 'powerpnt.exe',
-]);
-
 // Electron / hybrid apps — UIA + some DOM
 const HYBRID_APPS = new Set([
   'slack.exe', 'discord.exe', 'teams.exe',
