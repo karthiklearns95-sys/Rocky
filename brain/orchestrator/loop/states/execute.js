@@ -80,7 +80,7 @@ export async function handleExecuteState(loop, ctx, signal) {
   if (!isClick) {
     ctx.history.push({ tool: currentStep.tool, args: currentArgs, result });
     if (result.success) {
-      await loop.uiMapCoordinator.maybeResolveUIMapAfterStep(ctx, currentStep, result, loop.aiProvider);
+      await loop.uiMapCoordinator.maybeResolveUIMapAfterStep(ctx, currentStep, result);
     }
     ctx.state = STATE.VALIDATE;
     return;
@@ -284,7 +284,7 @@ async function settleClick(loop, ctx, currentStep, currentArgs, result, clickChe
     }
 
     // 👁️ UI DISCOVERY: If we just opened a desktop app, analyze it
-    await loop.uiMapCoordinator.maybeResolveUIMapAfterStep(ctx, currentStep, result, loop.aiProvider);
+    await loop.uiMapCoordinator.maybeResolveUIMapAfterStep(ctx, currentStep, result);
   } else if (currentArgs._uiMapId) {
     recordUIMapFailure(currentArgs._uiMapId);
   }

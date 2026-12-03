@@ -191,7 +191,7 @@ export class UIMapCoordinator {
    * After a resource-opening step succeeds, opportunistically discover and
    * cache the UI map for the newly opened application.
    */
-  async maybeResolveUIMapAfterStep(ctx, currentStep, result, aiProvider) {
+  async maybeResolveUIMapAfterStep(ctx, currentStep, result) {
     if (!result?.success) return;
     if (!['open_resource', 'waitForAppReady', 'focusWindow'].includes(currentStep.tool)) return;
     if (ctx.uiMap && ctx.uiMapSource === 'cache') return;
