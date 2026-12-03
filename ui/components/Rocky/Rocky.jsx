@@ -16,7 +16,7 @@ export default function Rocky() {
   // Initialize movement hook
   useRockyMovement(containerRef, agentState, movementCommand, movementDataRef);
 
-  const { startBackgroundListening, stopBackgroundListening, speak, sttStatus, currentTranscript } = useVoiceController(
+  const { startBackgroundListening, stopBackgroundListening, speak, streamSpeak, sttStatus, currentTranscript } = useVoiceController(
     () => {
       // Wake word detected
       if (window.electronAPI) {

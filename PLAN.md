@@ -64,7 +64,8 @@ Legend: **Effort** S = under an hour, M = a few hours, L = a day or more. ❓ = 
   - **Approach:** depends on D2: (a) honest answer, no fake facts, plus the search opened for you; or (b) real results read from Rocky's own browser.
   - **Effort:** S for (a), M for (b)
   - **Verify:** scenario: a research question never puts "ABSOLUTE TRUTH" around tool text that isn't search results; for (b), a test with a local results page.
-- [ ] **D2. Fix the `streamSpeak` crash in Rocky's window**
+- [x] **D2. Fix the `streamSpeak` crash in Rocky's window**
+  - ✅ **Done:** `Rocky.jsx` takes `streamSpeak` from `useVoiceController`. Reproduced in the real Electron app here: two streamed tokens gave two `streamSpeak is not defined` errors; after the fix, none. eslint clean for the file, vite build OK, 24/24 test files.
   - **Why:** `Rocky.jsx:56` calls `streamSpeak`, which is never taken from the hook, so every streamed token throws a ReferenceError.
   - **Files:** `ui/components/Rocky/Rocky.jsx`.
   - **Approach:** destructure `streamSpeak` from `useVoiceController`, or remove the token listener if streaming isn't used.
