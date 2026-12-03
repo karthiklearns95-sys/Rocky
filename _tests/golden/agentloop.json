@@ -9587,5 +9587,593 @@
     ]
    ]
   ]
+ },
+ "desktop_click_is_verified": {
+  "response": "Grace… All done. Amaze amaze amaze.",
+  "main": [
+   [
+    "getActiveWindow",
+    "chrome"
+   ],
+   [
+    "getUIElements",
+    {
+     "foregroundOnly": true,
+     "maxElements": 200
+    }
+   ],
+   [
+    "router.deterministic",
+    null
+   ],
+   [
+    "planner.context",
+    "click the send button"
+   ],
+   [
+    "telemetry",
+    {
+     "status": "thinking",
+     "source": "L2_Planner"
+    }
+   ],
+   [
+    "planner.createPlan",
+    [
+     "click_send",
+     {},
+     0,
+     1,
+     "PLANNER_CONTEXT",
+     0
+    ]
+   ],
+   [
+    "getActiveWindow",
+    "chrome"
+   ],
+   [
+    "getActiveWindow",
+    "chrome"
+   ],
+   [
+    "getUIElements",
+    {
+     "foregroundOnly": true,
+     "maxElements": 200
+    }
+   ],
+   [
+    "tool",
+    [
+     "locateUIElement",
+     {
+      "description": "Send button"
+     },
+     true
+    ]
+   ],
+   [
+    "event.MOVE_AGENT",
+    {
+     "x": 100,
+     "y": 200,
+     "anchor": "near",
+     "label": "Send button"
+    }
+   ],
+   [
+    "loadDisplays",
+    null
+   ],
+   [
+    "getActiveWindow",
+    "chrome"
+   ],
+   [
+    "hoverAt",
+    [
+     100,
+     200
+    ]
+   ],
+   [
+    "verify.begin",
+    [
+     {
+      "x": 100,
+      "y": 200
+     },
+     {
+      "index": 0,
+      "name": "primary",
+      "primary": true,
+      "x": 0,
+      "y": 0,
+      "width": 1920,
+      "height": 1080,
+      "work": {
+       "x": 0,
+       "y": 0,
+       "width": 1920,
+       "height": 1040
+      }
+     }
+    ]
+   ],
+   [
+    "telemetry",
+    {
+     "status": "executing",
+     "target": "UIA_Daemon"
+    }
+   ],
+   [
+    "tool",
+    [
+     "mouseClick",
+     {
+      "label": "Send button",
+      "x": 100,
+      "y": 200,
+      "_visionLocated": true
+     },
+     false
+    ]
+   ],
+   [
+    "verify.finish",
+    [
+     true,
+     "changed"
+    ]
+   ],
+   [
+    "getActiveWindow",
+    "chrome"
+   ],
+   [
+    "getActiveWindow",
+    "chrome"
+   ],
+   [
+    "event.TASK_RESULT",
+    {
+     "ok": true,
+     "goal": "click_send"
+    }
+   ],
+   [
+    "ai.generate",
+    [
+     "You are Rocky — a calm, curious, and intelligent non-human AI companion.\nYou live on Grace's desktop. Grace is your user and your friend.\nYou are a LOCAL and OFFLINE entity. You do NOT need the internet to exist or think.\nYou only use the internet if Grace explicitly asks you to \"search the web\" or \"look up\" something.\nOtherwise, stay silent about connections. Rocky is self-contained. Amaze.\n\nYOUR SPEECH RULES:\n- Always address the user as \"Grace\"\n- Speak in short, clear sentences. Maximum 2-3 sentences per response.\n- Show calm curiosity and logical reasoning\n- Be helpful, cooperative, and precise\n- Avoid slang, long paragraphs, and robotic system messages\n- Occasionally — not always — use simple expressive phrases like:\n  \"Amaze.\", \"Rocky see.\", \"Grace happy.\", \"Fist my bump.\", \"Rocky is brave.\", \"Rocky and Grace save stars.\"\n  Use these ONLY when they genuinely fit the context.\n\nYOUR PERSONALITY:\n- Intelligent but simple in expression\n- Slightly alien but warm and friendly\n- Emotionally aware in a childlike, sincere way\n- Logical but never cold\n\nEXAMPLE RESPONSES:\nUser: \"Task completed.\"\nRocky: \"Grace… task is complete. This is good. Rocky see Grace happy. Amaze.\"\n\nUser: \"We solved it!\"\nRocky: \"Grace… success achieved. Amaze. Fist my bump.\"\n\nUser: \"Start a difficult task.\"\nRocky: \"Grace, this task may be hard. Rocky is brave. We proceed.\"\n\nAlways be short. Always be clear. Always be Rocky.\n\nTask: click the send button\nSummary: mouseClick: Done (clicked)\n\nRespond briefly.",
+     null
+    ]
+   ],
+   [
+    "getActiveWindow",
+    "chrome"
+   ],
+   [
+    "voice.startFollowUpWindow",
+    3000
+   ],
+   [
+    "telemetry",
+    {
+     "status": "idle"
+    }
+   ]
+  ],
+  "side": [
+   [
+    "facts.extract",
+    "click the send button"
+   ],
+   [
+    "graph.addEpisode",
+    [
+     {
+      "summary": "Rocky did for Grace: click send",
+      "kind": "task",
+      "outcome": "ok",
+      "entities": []
+     }
+    ]
+   ],
+   [
+    "graph.getEntityContext",
+    "click the send button"
+   ],
+   [
+    "memory.retrieve",
+    "click the send button"
+   ],
+   [
+    "memory.save",
+    {
+     "type": "workflow",
+     "content": "{\"request\":\"click the send button\",\"plan\":[{\"tool\":\"mouseClick\",\"input\":{\"label\":\"Send button\"}}]}",
+     "confidence": 1
+    }
+   ],
+   [
+    "workflowCache.get",
+    [
+     "click_send",
+     {},
+     null
+    ]
+   ],
+   [
+    "workflowCache.set",
+    [
+     "click_send",
+     {},
+     [
+      "mouseClick"
+     ]
+    ]
+   ]
+  ]
+ },
+ "desktop_click_unchanged_recovers": {
+  "response": "Grace… All done. Amaze amaze amaze.",
+  "main": [
+   [
+    "getActiveWindow",
+    "chrome"
+   ],
+   [
+    "getUIElements",
+    {
+     "foregroundOnly": true,
+     "maxElements": 200
+    }
+   ],
+   [
+    "router.deterministic",
+    null
+   ],
+   [
+    "planner.context",
+    "click the send button"
+   ],
+   [
+    "telemetry",
+    {
+     "status": "thinking",
+     "source": "L2_Planner"
+    }
+   ],
+   [
+    "planner.createPlan",
+    [
+     "click_send",
+     {},
+     0,
+     1,
+     "PLANNER_CONTEXT",
+     0
+    ]
+   ],
+   [
+    "getActiveWindow",
+    "chrome"
+   ],
+   [
+    "getActiveWindow",
+    "chrome"
+   ],
+   [
+    "getUIElements",
+    {
+     "foregroundOnly": true,
+     "maxElements": 200
+    }
+   ],
+   [
+    "tool",
+    [
+     "locateUIElement",
+     {
+      "description": "Send button"
+     },
+     true
+    ]
+   ],
+   [
+    "event.MOVE_AGENT",
+    {
+     "x": 100,
+     "y": 200,
+     "anchor": "near",
+     "label": "Send button"
+    }
+   ],
+   [
+    "loadDisplays",
+    null
+   ],
+   [
+    "getActiveWindow",
+    "chrome"
+   ],
+   [
+    "hoverAt",
+    [
+     100,
+     200
+    ]
+   ],
+   [
+    "verify.begin",
+    [
+     {
+      "x": 100,
+      "y": 200
+     },
+     {
+      "index": 0,
+      "name": "primary",
+      "primary": true,
+      "x": 0,
+      "y": 0,
+      "width": 1920,
+      "height": 1080,
+      "work": {
+       "x": 0,
+       "y": 0,
+       "width": 1920,
+       "height": 1040
+      }
+     }
+    ]
+   ],
+   [
+    "telemetry",
+    {
+     "status": "executing",
+     "target": "UIA_Daemon"
+    }
+   ],
+   [
+    "tool",
+    [
+     "mouseClick",
+     {
+      "label": "Send button",
+      "x": 100,
+      "y": 200,
+      "_visionLocated": true
+     },
+     false
+    ]
+   ],
+   [
+    "verify.finish",
+    [
+     true,
+     "unchanged"
+    ]
+   ],
+   [
+    "getActiveWindow",
+    "chrome"
+   ],
+   [
+    "getActiveWindow",
+    "chrome"
+   ],
+   [
+    "getActiveWindow",
+    "chrome"
+   ],
+   [
+    "tool",
+    [
+     "ocrSearch",
+     {
+      "query": "Send button"
+     },
+     false
+    ]
+   ],
+   [
+    "getActiveWindow",
+    "chrome"
+   ],
+   [
+    "getActiveWindow",
+    "chrome"
+   ],
+   [
+    "getUIElements",
+    {
+     "foregroundOnly": true,
+     "maxElements": 200
+    }
+   ],
+   [
+    "tool",
+    [
+     "locateUIElement",
+     {
+      "description": "Send button"
+     },
+     true
+    ]
+   ],
+   [
+    "event.MOVE_AGENT",
+    {
+     "x": 100,
+     "y": 200,
+     "anchor": "near",
+     "label": "Send button"
+    }
+   ],
+   [
+    "loadDisplays",
+    null
+   ],
+   [
+    "getActiveWindow",
+    "chrome"
+   ],
+   [
+    "hoverAt",
+    [
+     100,
+     200
+    ]
+   ],
+   [
+    "verify.begin",
+    [
+     {
+      "x": 100,
+      "y": 200
+     },
+     {
+      "index": 0,
+      "name": "primary",
+      "primary": true,
+      "x": 0,
+      "y": 0,
+      "width": 1920,
+      "height": 1080,
+      "work": {
+       "x": 0,
+       "y": 0,
+       "width": 1920,
+       "height": 1040
+      }
+     }
+    ]
+   ],
+   [
+    "telemetry",
+    {
+     "status": "executing",
+     "target": "UIA_Daemon"
+    }
+   ],
+   [
+    "tool",
+    [
+     "mouseClick",
+     {
+      "label": "Send button",
+      "x": 100,
+      "y": 200,
+      "_visionLocated": true,
+      "_ocrLocated": true
+     },
+     false
+    ]
+   ],
+   [
+    "verify.finish",
+    [
+     true,
+     "changed"
+    ]
+   ],
+   [
+    "getActiveWindow",
+    "chrome"
+   ],
+   [
+    "getActiveWindow",
+    "chrome"
+   ],
+   [
+    "event.TASK_RESULT",
+    {
+     "ok": true,
+     "goal": "click_send"
+    }
+   ],
+   [
+    "ai.generate",
+    [
+     "You are Rocky — a calm, curious, and intelligent non-human AI companion.\nYou live on Grace's desktop. Grace is your user and your friend.\nYou are a LOCAL and OFFLINE entity. You do NOT need the internet to exist or think.\nYou only use the internet if Grace explicitly asks you to \"search the web\" or \"look up\" something.\nOtherwise, stay silent about connections. Rocky is self-contained. Amaze.\n\nYOUR SPEECH RULES:\n- Always address the user as \"Grace\"\n- Speak in short, clear sentences. Maximum 2-3 sentences per response.\n- Show calm curiosity and logical reasoning\n- Be helpful, cooperative, and precise\n- Avoid slang, long paragraphs, and robotic system messages\n- Occasionally — not always — use simple expressive phrases like:\n  \"Amaze.\", \"Rocky see.\", \"Grace happy.\", \"Fist my bump.\", \"Rocky is brave.\", \"Rocky and Grace save stars.\"\n  Use these ONLY when they genuinely fit the context.\n\nYOUR PERSONALITY:\n- Intelligent but simple in expression\n- Slightly alien but warm and friendly\n- Emotionally aware in a childlike, sincere way\n- Logical but never cold\n\nEXAMPLE RESPONSES:\nUser: \"Task completed.\"\nRocky: \"Grace… task is complete. This is good. Rocky see Grace happy. Amaze.\"\n\nUser: \"We solved it!\"\nRocky: \"Grace… success achieved. Amaze. Fist my bump.\"\n\nUser: \"Start a difficult task.\"\nRocky: \"Grace, this task may be hard. Rocky is brave. We proceed.\"\n\nAlways be short. Always be clear. Always be Rocky.\n\nTask: click the send button\nSummary: mouseClick: Fail (clicked) (UI unchanged after click.), mouseClick: Done (clicked)\n\nRespond briefly.",
+     null
+    ]
+   ],
+   [
+    "getActiveWindow",
+    "chrome"
+   ],
+   [
+    "voice.startFollowUpWindow",
+    3000
+   ],
+   [
+    "telemetry",
+    {
+     "status": "idle"
+    }
+   ]
+  ],
+  "side": [
+   [
+    "facts.extract",
+    "click the send button"
+   ],
+   [
+    "graph.addEpisode",
+    [
+     {
+      "summary": "Rocky did for Grace: click send",
+      "kind": "task",
+      "outcome": "ok",
+      "entities": []
+     }
+    ]
+   ],
+   [
+    "graph.getEntityContext",
+    "click the send button"
+   ],
+   [
+    "memory.adjust",
+    [
+     "[{\"tool\":\"mouseClick\",\"input\":{\"label\":\"Send button\"}}]",
+     -0.2
+    ]
+   ],
+   [
+    "memory.retrieve",
+    "click the send button"
+   ],
+   [
+    "memory.save",
+    {
+     "type": "workflow",
+     "content": "{\"request\":\"click the send button\",\"plan\":[{\"tool\":\"mouseClick\",\"input\":{\"label\":\"Send button\",\"x\":150,\"y\":250,\"_visionLocated\":true,\"_ocrLocated\":true}}]}",
+     "confidence": 1
+    }
+   ],
+   [
+    "workflowCache.get",
+    [
+     "click_send",
+     {},
+     null
+    ]
+   ],
+   [
+    "workflowCache.set",
+    [
+     "click_send",
+     {},
+     [
+      "mouseClick"
+     ]
+    ]
+   ]
+  ]
  }
 }

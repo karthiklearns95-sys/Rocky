@@ -31,7 +31,8 @@ Legend: **Effort** S = under an hour, M = a few hours, L = a day or more. ❓ = 
 
 ## Group C: Make "do it" reliable and fast (P0 + 🟠 High; shares `execute.js`)
 
-- [ ] **C1. Send `desktopClick` through the verified click path**
+- [x] **C1. Send `desktopClick` through the verified click path**
+  - ✅ **Done:** `planSanitizer.js` turns every `desktopClick {query}` into `mouseClick {label}` for new, saved and routed plans. New scenarios `desktop_click_is_verified` and `desktop_click_unchanged_recovers`, recorded before the change (failing as an unknown tool) and after (locate, hover, verify, click, verify, OCR recovery). 24/24 test files, vite build OK. The planner prompt needs no change.
   - **Why:** the planner is told to use `desktopClick` for every desktop click, but only `mouseClick` gets the before/after screen check and the recovery strategies.
   - **Files:** `brain/orchestrator/loop/states/execute.js` (`isClick`, around line 58), `tools/desktop/desktopController.js`, `brain/planner/workflowPlanner.js` (prompt rules).
   - **Approach:** in the execute state, treat `desktopClick {query}` exactly like `mouseClick {label}`: locate with UIA, then OCR, then click, verify and recover. The planner prompt then names one click tool.
@@ -39,6 +40,12 @@ Legend: **Effort** S = under an hour, M = a few hours, L = a day or more. ❓ = 
   - **Verify:**
     - New agent-loop scenarios: `desktopClick` gets verified; an unchanged screen triggers recovery.
     - Goldens reviewed; `npm test`.
+- [ ] **C1b. OCR recovery never clicked where OCR found the button** (found during C1)
+  - **Why:** recovery writes the OCR point into the step, but `prepareClick` re-resolves the label with `locateUIElement` and overwrites it with the first, wrong spot (golden `click_unchanged_then_ocr_recovery` clicks (100, 200) twice; OCR said (150, 250)).
+  - **Files:** `brain/orchestrator/clickResolver.js` (`resolveMouseClickArgs`).
+  - **Approach:** keep a point that recovery has already located (`_ocrLocated`).
+  - **Effort:** S
+  - **Verify:** the recovery goldens click the OCR point; reviewed diff.
 - [ ] **C2. Stop the automatic vision analysis after every app open**
   - **Why:** after open/focus of an app with no saved map, Rocky screenshots and asks the vision model. It is rejected as `low_confidence`, so it repeats every time and adds seconds of GPU work to "open notepad".
   - **Files:** `brain/orchestrator/uiMapCoordinator.js` (194–214), `brain/orchestrator/loop/states/execute.js` (lines 83 and 287).

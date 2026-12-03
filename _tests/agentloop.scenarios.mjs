@@ -148,6 +148,16 @@ export const scenarios = [
     verdicts: [{ verdict: 'unchanged', reason: 'x' }, { verdict: 'changed', reason: 'x' }],
     locate: () => ok({ x: 100, y: 200 }), ocr: () => ok({ x: 150, y: 250 }),
   }),
+  // The planner is told to use desktopClick; it must get the same checked click as mouseClick.
+  clickScenario('desktop_click_is_verified', {
+    planStep: { tool: 'desktopClick', input: { query: 'Send button' } },
+    verdicts: [{ verdict: 'changed', reason: 'x' }], locate: () => ok({ x: 100, y: 200 }),
+  }),
+  clickScenario('desktop_click_unchanged_recovers', {
+    planStep: { tool: 'desktopClick', input: { query: 'Send button' } },
+    verdicts: [{ verdict: 'unchanged', reason: 'x' }, { verdict: 'changed', reason: 'x' }],
+    locate: () => ok({ x: 100, y: 200 }), ocr: () => ok({ x: 150, y: 250 }),
+  }),
   clickScenario('click_unchanged_keyboard_fallback', {
     label: 'search box', verdicts: [{ verdict: 'unchanged', reason: 'x' }], locate: () => ok({ x: 100, y: 200 }), ocr: () => ({ success: false, error: 'none' }),
   }),
@@ -331,7 +341,7 @@ function clickScenario(name, o) {
   return {
     name,
     input: intent('click_send', {}, 'automation', `click the ${o.label || 'send button'}`),
-    planResponses: [{ steps: [{ tool: 'mouseClick', input: { label: o.label || 'Send button' } }] }],
+    planResponses: [{ steps: [o.planStep || { tool: 'mouseClick', input: { label: o.label || 'Send button' } }] }],
     script: { verdicts: [...(o.verdicts || [])], windows: [WIN('chrome', 'Inbox - Chrome')], elements: [] },
     tools: () => ({
       locateUIElement: o.locate || (() => fail('nope')),

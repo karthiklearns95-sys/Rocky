@@ -16,6 +16,15 @@ export function sanitizePlan(ctx, steps = []) {
         input: { ...(step.input || {}) }
       };
 
+      // desktopClick {query} is the same request as mouseClick {label}, but only mouseClick gets the
+      // checked click (locate, click, look whether the screen changed, recover if not). The planner is
+      // told to use desktopClick, so every such step is made a mouseClick here.
+      if (next.tool === 'desktopClick') {
+        const label = next.input.query || next.input.label || next.input.target;
+        next.tool = 'mouseClick';
+        next.input = label ? { label } : {};
+      }
+
       if (next.tool === 'open_resource') {
         const query = String(next.input.query || '').trim();
         if (!query || /^<.+>$/.test(query)) next.input.query = app;
