@@ -1,0 +1,29 @@
+# Lint and tests on every push and pull request. Windows-only checks (UI Automation, Windows OCR,
+# System.Speech) skip themselves on Linux; they are covered by TESTING.md on the laptop.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # postinstall fetches the Electron build of better-sqlite3 (scripts/native_for_electron.mjs)
+      - run: npm ci
+      - run: npm run lint
+      - run: npx vite build
+      # Runs every _tests/*.mjs inside Electron's Node; the browser tests use the runner's Chrome.
+      - run: npm test
+        env:
+          ROCKY_TEST_CHROME: /usr/bin/google-chrome
