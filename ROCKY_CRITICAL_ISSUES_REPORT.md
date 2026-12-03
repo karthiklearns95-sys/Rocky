@@ -17,7 +17,7 @@ Checked against the code; each line says what was verified.
 - `npm run dev` failed while a leftover dev server held port 5173: it is now closed first, never another program (`_tests/devport.mjs`).
 
 **Still open**
-- **Dependency advisories:** `npm audit` reported 18 findings after the audit's clean-up (from 29). A re-run on 2026-12-03 with the same lockfile reports 48 (4 critical: `concurrently`, `cross-spawn`, `shell-quote`, `tar`), because new advisories were published since; for example `sharp` now inherits libvips CVEs. This needs its own review.
+- **Dependency advisories (partly fixed, K1/K2 in `PLAN.md`):** new advisories raised `npm audit` to 48 on 2026-12-03; in-range upgrades (Electron 41.10.7, Vite 6.4.6 and others) brought it to 20 with no criticals. The rest needs Electron 45, transformers v3, or upstream fixes (`tar` in node-gyp/electron-builder, `jimp` in nut.js).
 - The Windows half of the port check (PowerShell `Get-NetTCPConnection`) is only tested on Linux so far: part of the laptop checklist in `TESTING.md`.
 - Unused AI providers: `brain/aiProvider/apiProvider.js` (Gemini) is imported nowhere, and `openAiProvider.js` is only reachable by editing `useLocal` in `brain/index.js`.
 - With `ROCKY_INITIATIVE=1`, the 02:00 "night shift" trigger has no handler any more (the unused `ReflectionEngine` was deleted).

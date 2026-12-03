@@ -159,6 +159,20 @@ Legend: **Effort** S = under an hour, M = a few hours, L = a day or more. ❓ = 
   - **Effort:** S
   - **Verify:** on the laptop, starting twice no longer fails.
 
+## Group K: Dependency security (added 2026-12-03, you asked for it)
+
+- [x] **K1. Clear the new `npm audit` findings (48: 4 critical, 30 high) with the smallest safe upgrades.**
+  - ✅ **Done:** `npm audit fix` (lockfile only, `package.json` unchanged): **48 → 20, critical 4 → 0, high 30 → 7.** Electron 41.4.0 → 41.10.7, Vite 6.4.2 → 6.4.6, concurrently 9.2.5, plus patched axios, undici, ws, shell-quote, cross-spawn and others. better-sqlite3 still works in the new Electron; lint 0, 26/26, build OK, real app OK.
+- [ ] **K2. What is left needs a major upgrade or has no fix (your call):**
+  - Electron 41 → 45 (high; several Electron advisories are only fixed in newer majors). Biggest benefit, but a 4-major jump: native modules, window/overlay behaviour and the PowerShell worker need re-testing on the laptop. **Recommended next.** Effort M.
+  - `@xenova/transformers` v2 → `@huggingface/transformers` v3 (high, via `onnxruntime-web`/`protobufjs`/`sharp`). This is F2 (D3: later). Effort M.
+  - `tar` (high) inside `node-gyp` and `electron-builder`: no release of either accepts the fixed tar 8 yet. Build-time only; it unpacks files they download themselves. Wait for upstream.
+  - `electron-builder` (moderate, `minimatch`): npm's "fix" is a downgrade to v24; packaging is J1 (later). Wait.
+  - nut.js → `jimp` → `file-type` (moderate): no fix upstream.
+  - **What:** new advisories since F1 (same lockfile). First `npm audit fix` (in-range upgrades only), then look at what is left: Electron, Vite, `@xenova/transformers` (needs v3 = F2/D3) and nut.js's `jimp` (no fix upstream). Anything that needs a major upgrade or a package swap is reported, not forced.
+  - **Effort:** M
+  - **Verify:** `npm audit` before/after, lint, `npm test`, `vite build`, real app start-up here.
+
 ## Group J: Installable app (deferred unless you want it) ❓D6
 
 - [ ] **J1. Make `npm run build` produce a working Windows app**
