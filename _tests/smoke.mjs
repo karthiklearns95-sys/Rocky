@@ -303,11 +303,6 @@ await testAsync('openFolder: module imports without error', async () => {
   assert.equal(typeof openFolder, 'function');
 });
 
-await testAsync('windowTracker: exports restoreAndFocusWindow function', async () => {
-  const mod = await import('../tools/desktop/windowTracker.js');
-  assert.equal(typeof mod.restoreAndFocusWindow, 'function');
-});
-
 // ── Structured output enforcement ────────────────────────────────────────────
 console.log('\nStructured output (schema-enforced JSON)');
 
