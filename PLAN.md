@@ -152,7 +152,8 @@ Legend: **Effort** S = under an hour, M = a few hours, L = a day or more. ❓ = 
 - [ ] **I2. Bring the docs up to date:** README status and tool count, `ROCKY_CRITICAL_ISSUES_REPORT.md` (mark fixed, list open), `TESTING.md`.
   - **Effort:** S
   - **Verify:** every claim cross-checked against the code.
-- [ ] **I3. `npm run dev` frees a stale port 5173 first; quieter logs** (DevTools only on request).
+- [x] **I3. `npm run dev` frees a stale port 5173 first; quieter logs** (DevTools only on request).
+  - ✅ **Done:** new `predev` script `scripts/dev_port.mjs`. If 5173 is busy, it closes only Vite processes started from this Rocky folder, re-checking until none is left; any other program is named and left alone. DevTools open only with `ROCKY_DEVTOOLS=1`. New `_tests/devport.mjs` (6 tests, including a real Vite closed and a real unrelated server left running). Verified here on 5173 with a real leftover. The Windows lookup (PowerShell `Get-NetTCPConnection`) is untested off Windows: part of the laptop checklist. Lint 0, 26/26 test files, build OK, real app OK.
   - **Files:** `scripts/dev_port.mjs`, `package.json`, `ipc/main.cjs`.
   - **Effort:** S
   - **Verify:** on the laptop, starting twice no longer fails.

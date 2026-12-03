@@ -5,6 +5,7 @@
   "type": "module",
   "main": "ipc/main.cjs",
   "scripts": {
+    "predev": "node scripts/dev_port.mjs",
     "dev": "concurrently -k \"vite\" \"wait-on tcp:5173 && cross-env NODE_ENV=development electron .\"",
     "build": "vite build && electron-builder",
     "lint": "eslint .",

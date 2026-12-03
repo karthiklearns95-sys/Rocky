@@ -49,7 +49,8 @@ function createWindow() {
     // Use VITE_PORT env var so Electron follows Vite if port 5173 is in use
     const vitePort = process.env.VITE_PORT || 5173;
     mainWindow.loadURL(`http://localhost:${vitePort}`);
-    mainWindow.webContents.openDevTools({ mode: 'detach' });
+    // DevTools only on request (ROCKY_DEVTOOLS=1): UI errors are printed in the terminal anyway.
+    if (process.env.ROCKY_DEVTOOLS === '1') mainWindow.webContents.openDevTools({ mode: 'detach' });
   } else {
     mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
   }
