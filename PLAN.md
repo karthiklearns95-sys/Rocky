@@ -81,7 +81,8 @@ Legend: **Effort** S = under an hour, M = a few hours, L = a day or more. ❓ = 
   - **Approach:** browser globals for `ui/**`, Node globals elsewhere, include `.mjs`/`.cjs`; fix real findings without changing behaviour.
   - **Effort:** M
   - **Verify:** `npm run lint` exits 0; `npm test` still 23/23 or more.
-- [ ] **E2. CI: lint + tests on every push** ❓D5
+- [x] **E2. CI: lint + tests on every push** ❓D5
+  - ✅ **Done:** `.github/workflows/ci.yml` (Ubuntu, Node 22: `npm ci`, lint, vite build, `npm test` with the runner's Chrome). First run #47163311735 on `0448a1f`: **success**. The job log shows 24/24 test files, including browser.mjs (37) and transfers.mjs (25) against real Chrome.
   - **Files:** `.github/workflows/ci.yml` (new).
   - **Approach:** Ubuntu runner: `npm ci`, `npm run lint`, `npm test` (Windows-only tests skip themselves).
   - **Effort:** S
