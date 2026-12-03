@@ -57,7 +57,8 @@ Legend: **Effort** S = under an hour, M = a few hours, L = a day or more. ❓ = 
 
 ## Group D: Wrong or crashing output (🟠 High, small)
 
-- [ ] **D1. Research answers: stop presenting nothing as "web facts"** ❓D2
+- [x] **D1. Research answers: stop presenting nothing as "web facts"** ❓D2
+  - ✅ **Done (option a):** `plan.js answerWithResearch` no longer injects the search tool's message as "ACTUAL CURRENT FACTS… ABSOLUTE TRUTH". Rocky answers from what he knows, says when it may be out of date, and points to the search he opened (or says opening it failed). Both research goldens reviewed (prompt only); "ABSOLUTE TRUTH" appears nowhere. 24/24 test files.
   - **Why:** `webSearch` only opens Google and returns "Rocky searched for X. Amaze.", and that string is fed to the model as "ACTUAL CURRENT FACTS… ABSOLUTE TRUTH". Answers are invented but framed as verified.
   - **Files:** `brain/orchestrator/loop/states/plan.js` (`answerWithResearch`, 62–75), `tools/system/webSearch.js`.
   - **Approach:** depends on D2: (a) honest answer, no fake facts, plus the search opened for you; or (b) real results read from Rocky's own browser.

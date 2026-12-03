@@ -64,15 +64,24 @@ Rocky:`;
   ctx.state = STATE.COMPLETE;
 }
 
-// 🧠 6. RESEARCH DOMAIN (Auto-Research)
+// 🧠 6. RESEARCH DOMAIN
+// webSearch only OPENS a Google search in Grace's browser; it returns no results. Its "Rocky searched
+// for X" message used to be fed to the model as "[ACTUAL CURRENT FACTS FROM WEB] ... ABSOLUTE TRUTH",
+// so answers were the model's own guesses presented as checked web facts. Now Rocky answers from what
+// he knows, says so, and points Grace at the search he opened.
 async function answerWithResearch(loop, ctx) {
-  if (DEBUG_MODE) console.log(`[AgentLoop] Research Branch. Triggering webSearch.`);
+  if (DEBUG_MODE) console.log(`[AgentLoop] Research Branch. Opening a web search for Grace.`);
   const searchResult = await loop.toolManager.execute('webSearch', { query: ctx.userText });
 
-  // CRITICAL: Grounding prompt to prevent outdated internal knowledge
-  const researchContext = searchResult.success
-    ? `\n\n[ACTUAL CURRENT FACTS FROM WEB]:\n${searchResult.data}\n\nINSTRUCTION: The above facts are the ABSOLUTE TRUTH. If they contradict your internal knowledge (e.g. regarding current leaders, celebrities, or dates), you MUST use the Web facts. Do NOT hallucinate old information.`
-    : "\n\n(Note: Web search failed, rely on internal knowledge but be cautious.)";
+  const researchContext = `
+
+[WHAT ROCKY CAN DO HERE]
+Rocky cannot read web pages; nothing below comes from the internet.
+Answer from what you already know, briefly. If the answer could have changed recently (news, prices,
+weather, scores, who holds an office), say plainly that you may be out of date.
+${searchResult.success
+    ? 'A web search for this question has been opened in Grace\'s browser; tell her she can check it there.'
+    : 'Opening a web search failed; say you could not open it.'}`;
 
   const resp = await loop.aiProvider.generate(`${ROCKY_SYSTEM_PROMPT}\n${researchContext}\nUser: ${ctx.userText}\nRocky:`, { stream: true });
   ctx.directResponse = resp;
