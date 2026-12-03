@@ -43,8 +43,8 @@ export function fastIntentHandler(input) {
     return { moveDisplay: way[monitorMatch[1]] || 'next', moveLabel: monitorMatch[1] || 'next' };
   }
 
-  const moveMatch = lower.match(/\bmove\s+(?:to\s+)?(top left|top right|bottom left|bottom right|center)\b/);
-  if (moveMatch) return { moveCommand: moveMatch[1] };
+  const moveCommand = parseMove(lower);
+  if (moveCommand) return { moveCommand };
 
   const mediaCommands = ['play', 'pause', 'next', 'previous', 'skip', 'resume'];
   const isDirectMediaGoal = ['pause_music', 'resume_music', 'next_track', 'previous_track', 'play_pause'].includes(goal);
@@ -57,6 +57,30 @@ export function fastIntentHandler(input) {
 
   return null;
 }
+
+const CORNERS = ['top left', 'top right', 'bottom left', 'bottom right'];
+
+/**
+ * "Move to center", "come back", "come here", "go to the top left" -> where to put the avatar, or null.
+ * Speech often garbles the verb ("move to center" was heard as "photo center" and "of the counter
+ * center"), so a SHORT sentence that ends in center/centre/middle counts too, unless it asks for
+ * something else (open/launch/play/click/search...): "open photo center" is still an app request.
+ * Exported for tests.
+ */
+export function parseMove(text) {
+  const t = String(text || '').toLowerCase().replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!t) return null;
+  if (/^(?:rocky )?(?:please )?come (?:back|here|home|to me)(?: rocky)?(?: please)?$/.test(t)) return 'center';
+  const corner = t.match(/\b(?:move|go|come|walk|get)\s+(?:back\s+)?(?:to\s+)?(?:the\s+)?(top left|top right|bottom left|bottom right|center|centre|middle)\b/);
+  if (corner) return CORNERS.includes(corner[1]) ? corner[1] : 'center';
+  const words = t.split(' ');
+  if (words.length <= 4 && /\b(?:center|centre|middle)$/.test(t)
+    && !/\b(?:open|launch|start|run|play|click|press|search|find|type|close|show)\b/.test(t)) return 'center';
+  return null;
+}
+
+/** What Rocky says after moving. */
+export const moveReply = (where) => formatResponse(where === 'center' ? 'Rocky is back in the middle.' : `Rocky moved ${where}.`);
 
 /** Carry out a fast-path action and return Rocky's reply. */
 export async function runFastPath(loop, fastAction, rawInput) {
@@ -75,7 +99,7 @@ export async function runFastPath(loop, fastAction, rawInput) {
   }
   if (fastAction.moveCommand) {
     eventBus.emit('MOVE_AGENT', fastAction.moveCommand);
-    return formatResponse(`Rocky moved ${fastAction.moveCommand}.`);
+    return moveReply(fastAction.moveCommand);
   }
   if (fastAction.moveNearActiveClose) {
     const active = await getActiveWindow();

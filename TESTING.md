@@ -38,7 +38,8 @@ npm test
 
 The first line should say `Running tests with Electron ...`: the tests now run in the same runtime as the app.
 
-**Expected:** `26 of 26 test files passed.` On Windows nothing should be skipped:
+**Expected:** `27 of 27 test files passed.` On Windows nothing should be skipped:
+- `fastpath.mjs` checks the movement phrases, including what Whisper made of "move to center" on the laptop.
 - `smoke.mjs` should say **41 passed, 0 failed** (in the cloud 38 pass and 3 are skipped because they need Windows).
 - `devport.mjs` should pass: it starts a real Vite on port 5199 and checks Rocky can find and close it with the Windows lookup (this part has only been tested on Linux so far).
 - `ocr_integration.mjs` should run real Windows OCR instead of saying "Skipped".
@@ -105,6 +106,10 @@ Tick these off. Say "Rocky" first each time.
 - [ ] "Take a note": Notepad opens quickly. The log shows `[SemanticRouter] Fast path`, or `No fast path` until Step 3b is tuned
 - [ ] "Close notepad": it closes. The log must NOT show a fast-path launch
 - [ ] With Notepad open: "click File": the File menu opens
+
+**Moving Rocky**
+- [ ] "Rocky, come back" (or "come here", "move to center"): he goes to the middle of the screen and says "Rocky is back in the middle"
+- [ ] "Rocky, move to bottom right": he goes to that corner
 
 **Monitors (only with an external monitor)**
 - [ ] "Move to the other monitor": Rocky walks over to it

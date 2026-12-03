@@ -18,6 +18,7 @@ import { extractFacts } from '#memory/factExtractor.js';
 import { abortManager } from './runtime/abortManager.js';
 import { runtimeCoordinator } from './runtime/recoveryCoordinator.js';
 import { quickAnswer } from './quickAnswers.js';
+import { parseMove, moveReply } from './orchestrator/loop/fastPath.js';
 import { withGuard, AbortError } from './runtime/executionGuard.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -211,6 +212,16 @@ class Brain {
         if (quick) {
           console.log(`[Brain] Answered directly: ${quick}`);
           eventBus.emit('RESPONSE_READY', quick);
+          return;
+        }
+
+        // "Come back", "move to center": checked before the interpreter, which may file a short,
+        // garbled sentence like "photo center" as chat or as an app to open.
+        const move = parseMove(input);
+        if (move) {
+          console.log(`[Brain] Moving the avatar: ${move}`);
+          eventBus.emit('MOVE_AGENT', move);
+          eventBus.emit('RESPONSE_READY', moveReply(move));
           return;
         }
       }

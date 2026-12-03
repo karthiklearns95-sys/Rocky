@@ -41,7 +41,7 @@ OS / System Execution
 ### Phase 1: Tri-Layer Intent Routing (L0 / L1 / L2)
 Rocky employs a **3-tier routing hierarchy** to minimize LLM latency:
 
-1. **L0 — Fast-Path Handler (`_fastIntentHandler`):** Pure regex/rule-based matching for zero-latency commands (volume up/down, mute, screenshot, media keys, window close, Rocky movement commands). No LLM involved.
+1. **L0 — Fast-Path Handler (`_fastIntentHandler`):** Pure regex/rule-based matching for zero-latency commands (volume up/down, mute, screenshot, media keys, window close, Rocky movement commands). Movement ("come back", "come here", "move to center", corners) is checked before the interpreter, and a short sentence ending in "center" counts even when speech garbles the verb ("photo center"). No LLM involved.
 2. **L0.5 — Semantic Router (LanceDB Vector Search):** Embeds the user's utterance and performs a cosine-similarity search against a seeded cluster of deterministic intent → plan mappings. If the distance is at most 0.12 (`ROCKY_ROUTER_MAX_DISTANCE`) and clearly closer to one intent than any other, a pre-built plan is executed immediately without touching the LLM Planner.
 3. **L1 — Workflow Cache:** Checks SQLite/in-memory cache for a previously successful plan matching the current intent + entity signature.
 4. **L2 — LLM Workflow Planner:** Full structured JSON plan generation via the AI provider when all faster tiers miss.
@@ -236,7 +236,7 @@ The email tool (`sendEmailDirect`, sent mail with no confirmation) and `openChro
 - **Models:** `ollama pull gemma3:4b` and `ollama pull nomic-embed-text`. Use another model by setting `ROCKY_BRAIN_MODEL` (or only for planning, `ROCKY_PLANNER_MODEL`).
 - **Switches:** `ROCKY_INITIATIVE=1` turns on the background initiative engine (off by default); `ROCKY_DEVTOOLS=1` opens DevTools with `npm run dev`.
 - **Health check:** `npm run doctor` checks Node, the compiled libraries inside Electron, Ollama and its models, Whisper, Piper, Chrome and the Windows worker, with a fix for each problem. `npm install` runs `npm run native`, which checks that better-sqlite3 loads inside Electron (since better-sqlite3 13 one prebuilt Node-API file works in Node and Electron alike; if it fails, the knowledge graph would switch itself off, so the script names the fix).
-- **Tests:** `npm test` runs every test file inside Electron's runtime (the same one the app uses; `ROCKY_TEST_RUNTIME=node` for plain Node) and prints one summary (see `TESTING.md` for the full laptop checklist). Individually: `node _tests/<name>.mjs` for any of the 26 test files in `_tests/` (some tests need Windows or `npm install`; `PWSH=/path/to/pwsh` also runs the real worker script under PowerShell 7). CI runs lint, `vite build` and `npm test` on every push (`.github/workflows/ci.yml`).
+- **Tests:** `npm test` runs every test file inside Electron's runtime (the same one the app uses; `ROCKY_TEST_RUNTIME=node` for plain Node) and prints one summary (see `TESTING.md` for the full laptop checklist). Individually: `node _tests/<name>.mjs` for any of the 27 test files in `_tests/` (some tests need Windows or `npm install`; `PWSH=/path/to/pwsh` also runs the real worker script under PowerShell 7). CI runs lint, `vite build` and `npm test` on every push (`.github/workflows/ci.yml`).
 
 Large binaries and per-machine data are **not** stored in git:
 

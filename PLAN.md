@@ -174,6 +174,11 @@ Legend: **Effort** S = under an hour, M = a few hours, L = a day or more. ❓ = 
   - **Effort:** M
   - **Verify:** `npm audit` before/after, lint, `npm test`, `vite build`, real app start-up here.
 
+## Group L: Found while testing on the laptop
+
+- [x] **L1. "Come back" / "move to center" did not work by voice.** Whisper heard "move to center" as "photo center", "of the counter center" and "come to set up", and only the exact words matched.
+  - ✅ **Done:** `parseMove()` in `brain/orchestrator/loop/fastPath.js` accepts "come back/here/to me", go/come/walk/move to center/centre/middle/corners, and a short sentence (≤ 4 words) ending in center/centre/middle unless it asks for something else ("open photo center" stays an app request). The brain checks it before the interpreter (`brain/index.js`), so a garbled sentence can't be filed as chat or as an app. New `_tests/fastpath.mjs` (6 tests, including the laptop's exact phrases). Verified in the real app here: "photo center", "come back", "of the counter center" reach the avatar as `center`; "open photo center" does not. Lint 0, 27/27, build OK.
+
 ## Group J: Installable app (deferred unless you want it) ❓D6
 
 - [ ] **J1. Make `npm run build` produce a working Windows app**
