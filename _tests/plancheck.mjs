@@ -2,6 +2,7 @@
 import assert from 'assert/strict';
 import { checkPlan } from '../brain/orchestrator/loop/planCheck.js';
 import WorkflowCache from '../memory/workflowCache.js';
+import { CASES, scorePlan } from '../scripts/bench_planner.mjs';
 
 let passed = 0, failed = 0;
 async function test(name, fn) {
@@ -71,6 +72,27 @@ await test('a saved plan is only reused for the same request (it used to match a
   assert.equal(c.get('desktop_automation', {}, 'click file'), null);
   assert.equal(c.get('desktop_automation', {}), null);
   assert.ok(Object.keys(c.cache)[0].startsWith('v2::'));
+});
+
+console.log('\nPlanner benchmark scoring (scripts/bench_planner.mjs)');
+const caseFor = (say) => CASES.find((c) => c.say === say);
+await test('a right plan scores right; the Google plan for "click the File menu" does not', () => {
+  assert.equal(scorePlan(caseFor('click the File menu'), [S('desktopClick', { query: 'File' })]).ok, true);
+  const bad = scorePlan(caseFor('click the File menu'), googlePlan);
+  assert.equal(bad.ok, false);
+  assert.ok(bad.why.some((w) => /missing mouseClick\/desktopClick/.test(w)));
+  assert.ok(bad.why.some((w) => /should not use browserOpen/.test(w)));
+});
+await test('typing the wrong text, no steps, or a missing tool each fail with a reason', () => {
+  const c = caseFor('open notepad and type hello world');
+  assert.equal(scorePlan(c, [S('open_resource', { query: 'notepad' }), S('typeText', { text: 'hello world' })]).ok, true);
+  assert.match(scorePlan(c, [S('open_resource', { query: 'notepad' }), S('typeText', { text: 'goodbye' })]).why.join(), /does not type "hello world"/);
+  assert.equal(scorePlan(c, []).valid, false);
+  assert.match(scorePlan(caseFor('search youtube for lo-fi music'), [S('browserOpen', { url: 'youtube.com' })]).why.join(), /missing browserType/);
+});
+await test('there are 20 commands and every one has something to check', () => {
+  assert.equal(CASES.length, 20);
+  for (const c of CASES) assert.ok(c.need?.length, c.say);
 });
 
 console.log(`\nResults: ${passed} passed, ${failed} failed`);

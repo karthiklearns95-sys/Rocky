@@ -56,7 +56,9 @@ class Brain {
       .catch(() => {});
 
     // ── Core Pipeline Modules ──
-    this.planner = new WorkflowPlanner(this.aiProvider);
+    // The planner can use its own model (ROCKY_PLANNER_MODEL); by default it shares the brain model.
+    const plannerProvider = useLocal && config.models.planner !== localModel ? new LocalProvider(config.models.planner) : this.aiProvider;
+    this.planner = new WorkflowPlanner(plannerProvider);
 
     // ── Contextual Mapping Engine ──
     this.appActionMapper = new AppActionMapper(rootDir);

@@ -47,6 +47,9 @@ const config = {
   // Override any of them with ROCKY_*_MODEL env vars; no code change needed.
   models: {
     brain: env.ROCKY_BRAIN_MODEL || 'gemma3:4b',
+    // The model that plans multi-step tasks. Same as brain unless set (compare with scripts/bench_planner.mjs).
+    // A different model here means Ollama may swap models in the 6 GB GPU between chat and planning.
+    planner: env.ROCKY_PLANNER_MODEL || env.ROCKY_BRAIN_MODEL || 'gemma3:4b',
     vision: env.ROCKY_VISION_MODEL || env.ROCKY_BRAIN_MODEL || 'gemma3:4b',
     coder: env.ROCKY_CODER_MODEL || env.ROCKY_BRAIN_MODEL || 'gemma3:4b',
     reflection: env.ROCKY_REFLECTION_MODEL || env.ROCKY_BRAIN_MODEL || 'gemma3:4b',
