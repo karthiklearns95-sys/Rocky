@@ -92,6 +92,21 @@ export const scenarios = [
     planResponses: [{ steps: [{ tool: 'open_resource', input: { query: 'spotify' } }] }],
     tools: () => ({ open_resource: () => ok('launched') }),
   },
+  // After opening an app Rocky used to screenshot it and ask the vision model for a "UI map" (seconds
+  // of GPU time, usually rejected as low confidence, so repeated every time). It must not any more.
+  {
+    name: 'opening_an_app_does_not_run_vision_analysis', input: intent('open_and_click', { app: 'notepad' }, 'automation', 'open notepad and click file'),
+    planResponses: [{ steps: [
+      { tool: 'open_resource', input: { query: 'notepad' } }, { tool: 'waitForAppReady', input: { appName: 'notepad' } },
+      { tool: 'focusWindow', input: { appName: 'notepad' } }, { tool: 'mouseClick', input: { label: 'File' } },
+    ] }],
+    script: { windows: [WIN('notepad', 'Untitled - Notepad')], verdicts: [{ verdict: 'changed', reason: 'x' }] },
+    tools: () => ({
+      open_resource: () => ok('launched'), waitForAppReady: () => ok('ready'), focusWindow: () => ok('focused'),
+      analyze_ui: () => ({ success: true, uiMap: { app: 'notepad', elements: [], confidence: 0.2 } }),
+      locateUIElement: () => ok({ x: 20, y: 30 }), mouseClick: () => ok('clicked'),
+    }),
+  },
   {
     name: 'open_resource_unknown_asks_user', input: intent('open_app', {}, 'automation', 'open zzzqqq'),
     planResponses: [{ steps: [{ tool: 'open_resource', input: { query: 'zzzqqq' } }] }],

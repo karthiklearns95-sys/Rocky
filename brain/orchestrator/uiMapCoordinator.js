@@ -204,13 +204,10 @@ export class UIMapCoordinator {
       return;
     }
 
-    const validMap = await this.attachValidatedUIMap(ctx, active);
-    if (validMap) return;
-
-    await this.refreshUIMap(ctx, aiProvider, {
-      force: true,
-      persist: true,
-      executionSucceeded: result.success,
-    });
+    // Use a saved map that still matches (no AI involved). The vision model is NOT run here any more:
+    // after every app open it screenshotted the window and asked the model for a map, which took
+    // seconds of GPU time, was usually rejected as low confidence, and so repeated every time. UI
+    // Automation finds controls directly; analyze_ui is still there when Grace asks Rocky to look.
+    await this.attachValidatedUIMap(ctx, active);
   }
 }

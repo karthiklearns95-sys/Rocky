@@ -47,7 +47,8 @@ Legend: **Effort** S = under an hour, M = a few hours, L = a day or more. ❓ = 
   - **Approach:** keep a point that recovery has already located (`_ocrLocated`).
   - **Effort:** S
   - **Verify:** the recovery goldens click the OCR point; reviewed diff.
-- [ ] **C2. Stop the automatic vision analysis after every app open**
+- [x] **C2. Stop the automatic vision analysis after every app open**
+  - ✅ **Done:** `uiMapCoordinator.maybeResolveUIMapAfterStep` only attaches a saved, still-valid map (no AI); the vision call is gone. New scenario `opening_an_app_does_not_run_vision_analysis`: 1 `analyze_ui` call with the old code, 0 now, task still completes. 24/24 test files, vite build OK.
   - **Why:** after open/focus of an app with no saved map, Rocky screenshots and asks the vision model. It is rejected as `low_confidence`, so it repeats every time and adds seconds of GPU work to "open notepad".
   - **Files:** `brain/orchestrator/uiMapCoordinator.js` (194–214), `brain/orchestrator/loop/states/execute.js` (lines 83 and 287).
   - **Approach:** only analyse the screen when asked ("describe my screen") or as a click fallback, never after open/focus.
