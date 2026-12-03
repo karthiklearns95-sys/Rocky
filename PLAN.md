@@ -40,7 +40,8 @@ Legend: **Effort** S = under an hour, M = a few hours, L = a day or more. ❓ = 
   - **Verify:**
     - New agent-loop scenarios: `desktopClick` gets verified; an unchanged screen triggers recovery.
     - Goldens reviewed; `npm test`.
-- [ ] **C1b. OCR recovery never clicked where OCR found the button** (found during C1)
+- [x] **C1b. OCR recovery never clicked where OCR found the button** (found during C1)
+  - ✅ **Done:** `clickResolver.resolveMouseClickArgs` keeps a point that recovery found (`_ocrLocated` / `_visionLocated`). Goldens: the OCR-recovery retries now click (150, 250), where OCR found the button, instead of (100, 200) again; the vision retries skip a redundant second lookup. No response changed. 24/24 test files.
   - **Why:** recovery writes the OCR point into the step, but `prepareClick` re-resolves the label with `locateUIElement` and overwrites it with the first, wrong spot (golden `click_unchanged_then_ocr_recovery` clicks (100, 200) twice; OCR said (150, 250)).
   - **Files:** `brain/orchestrator/clickResolver.js` (`resolveMouseClickArgs`).
   - **Approach:** keep a point that recovery has already located (`_ocrLocated`).

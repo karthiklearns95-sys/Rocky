@@ -107,6 +107,13 @@ export class ClickResolver {
     const lastTool = ctx.history[ctx.history.length - 1]?.tool;
     const hasNumericPoint = Number.isFinite(Number(resolved.x)) && Number.isFinite(Number(resolved.y));
 
+    // A point that recovery already found (OCR, or a second look with vision) is the whole point of
+    // the retry. Looking the label up again here replaced it with the first, wrong location, so the
+    // retry clicked the same spot again.
+    if (hasNumericPoint && (resolved._ocrLocated || resolved._visionLocated)) {
+      return { ...resolved, x: Number(resolved.x), y: Number(resolved.y) };
+    }
+
     if (!ctx.uiMap) {
       await this._attachValidatedMapToCtx(ctx);
     } else if (ctx.uiMapSource === 'cache') {
