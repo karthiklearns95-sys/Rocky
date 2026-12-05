@@ -107,7 +107,9 @@ Legend: **Effort** S = under an hour, M = a few hours, L = a day or more. ❓ = 
 
 - [x] **G1a. Planner benchmark script + separate planner model option**
   - ✅ **Done:** `scripts/bench_planner.mjs <model> [<model> …]` plans 20 real commands per model and scores valid steps, plan check, needed/forbidden tools, typed text and seconds; nothing is executed. New `config.models.planner` (`ROCKY_PLANNER_MODEL`, default = brain model) used by `brain/index.js`. Scoring tests in `_tests/plancheck.mjs` (13 pass). End-to-end run against a stand-in Ollama scored its 2 right plans 2/20 with a reason for each failure. Lint 0, 24/24 test files, build OK, real app starts.
-- [ ] **G1b. Run the comparison on the laptop and pick the planner model** (needs you: `ollama pull qwen3.5:4b`, then `node scripts/bench_planner.mjs gemma3:4b qwen3.5:4b`, send the table)
+- [x] **G1b. Run the comparison on the laptop and pick the planner model** (needs you: `ollama pull qwen3.5:4b`, then `node scripts/bench_planner.mjs gemma3:4b qwen3.5:4b`, send the table)
+  - ✅ **Done (laptop, 2026-12-05):** gemma3:4b 14/20 right, 2.8 s per plan; qwen3.5:4b 10/20, 94.7 s (half its plans were not valid JSON, likely its "thinking" output). **Decision: keep gemma3:4b**, no `ROCKY_PLANNER_MODEL`. gemma's misses: browser tools when the web is not mentioned (search box, focus chrome, volume), search words not typed (youtube lo-fi, google weather), Spotify not opened before searching.
+- [ ] **G3. Fix gemma's planning misses found in G1b** (target ≥ 18/20 on the same bench). Tighten the plan check and the planner's rules/examples for: no browser tools unless the request names the web or a site; a "search X for Y" plan must type Y; "open APP and …" must open APP first. Verify with tests here, then one bench run on the laptop.
 - [ ] ~~**G1. Planner bake-off: qwen3.5:4b vs gemma3:4b**~~ (split into G1a / G1b above)
   - **Files:** `scripts/bench_planner.mjs` (new), `config/app.config.js` (separate planner model option).
   - **Approach:** about 20 real commands; score valid JSON, plan-check pass, right tools, and seconds per plan. Runs on your laptop.
