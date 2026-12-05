@@ -36,5 +36,5 @@ if (result === 'OK') { console.log(`[native] better-sqlite3 works in Electron ${
 const leftover = path.join(sqliteDir, 'build');
 console.warn(`[native] better-sqlite3 does not load inside Electron ${el.version} (${result}).`);
 if (fs.existsSync(leftover)) console.warn(`[native] Fix: delete the folder ${leftover} (an old compiled build), then npm run doctor`);
-else console.warn('[native] Fix: delete node_modules\\better-sqlite3, run npm install again, then npm run doctor');
+else console.warn('[native] Fix: delete node_modules\\better-sqlite3, run npm run setup, then npm run doctor');
 process.exit(0);

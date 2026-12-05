@@ -19,8 +19,12 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      # postinstall fetches the Electron build of better-sqlite3 (scripts/native_for_electron.mjs)
-      - run: npm ci
+      # The same steps as `npm run setup` on the laptop: no install scripts (plain npm would try to
+      # compile better-sqlite3, which needs Visual Studio on Windows), then sharp's download, then the
+      # check that SQLite loads inside Electron.
+      - run: npm ci --ignore-scripts
+      - run: npm rebuild sharp
+      - run: npm run native
       - run: npm run lint
       - run: npx vite build
       # Runs every _tests/*.mjs inside Electron's Node; the browser tests use the runner's Chrome.

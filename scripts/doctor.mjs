@@ -31,12 +31,20 @@ const inElectron = electronPath
   ? spawnSync(electronPath, ['-e', SQLITE_PROBE], { cwd: root, encoding: 'utf8', env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } }).stdout.trim()
   : null;
 if (inNode === 'OK') ok('SQLite (better-sqlite3) under Node'); else note('SQLite (better-sqlite3) under Node', inNode.replace(/^FAIL /, ''));
-if (inElectron === null) bad('Electron', 'not installed', 'npm install');
+if (inElectron === null) bad('Electron', 'not installed', 'npm run setup');
 else if (inElectron === 'OK') ok('SQLite (better-sqlite3) inside Electron (what the app uses)');
 else bad('SQLite (better-sqlite3) inside Electron: the knowledge graph is OFF in the app', inElectron.replace(/^FAIL /, ''),
-  'npm run native');
+  'npm run setup');
 if (inNode !== 'OK' && inElectron === 'OK') note('SQLite', 'built for Electron, which is right for the app. npm test runs the tests with Electron\'s runtime, so this is fine.');
-try { await import('@lancedb/lancedb'); ok('Vector database (LanceDB)'); } catch (e) { bad('Vector database (LanceDB)', e.message.split('\n')[0], 'npm install'); }
+try { await import('@lancedb/lancedb'); ok('Vector database (LanceDB)'); } catch (e) { bad('Vector database (LanceDB)', e.message.split('\n')[0], 'npm run setup'); }
+// Whisper runs on @xenova/transformers, which loads the sharp image library at start-up; sharp's
+// files come from its install step (npm rebuild sharp, part of npm run setup).
+const SPEECH_PROBE = "import('@xenova/transformers').then(()=>console.log('OK')).catch(e=>console.log('FAIL '+String(e.message).split('\\n')[0]))";
+const speech = electronPath
+  ? spawnSync(electronPath, ['-e', SPEECH_PROBE], { cwd: root, encoding: 'utf8', env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } }).stdout.trim()
+  : null;
+if (speech === 'OK') ok('Speech library (transformers + sharp) inside Electron');
+else if (speech !== null) bad('Speech library (transformers + sharp): Rocky cannot hear', speech.replace(/^FAIL ?/, '') || 'it does not load (sharp\'s files are missing)', 'npm rebuild sharp');
 
 console.log('\nOllama (local AI)');
 try {

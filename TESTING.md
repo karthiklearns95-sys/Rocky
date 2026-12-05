@@ -12,11 +12,11 @@ Run the commands in **PowerShell**, in the Rocky folder.
 git fetch origin
 git checkout main-ndgkok
 git pull origin main-ndgkok
-npm install
+npm run setup
 npm run doctor
 ```
 
-Rocky now runs on **Electron 45**. `npm install` checks that the SQLite library works **inside Electron** (the app's runtime) and prints `[native] better-sqlite3 works in Electron 45...`; the first `npm run dev` or `npm test` may pause once while Electron downloads itself (Electron 45 no longer downloads during `npm install`). `npm run doctor` checks everything Rocky needs and prints a `fix:` line for each problem. Send its output if anything says PROBLEM.
+Rocky now runs on **Electron 45**. Use `npm run setup` instead of `npm install` (plain `npm install` tries to compile the SQLite library and fails without Visual Studio). It ends with `[native] better-sqlite3 works in Electron 45...`; the first `npm run dev` or `npm test` may pause once while Electron downloads itself (Electron 45 no longer downloads during `npm install`). `npm run doctor` checks everything Rocky needs and prints a `fix:` line for each problem. Send its output if anything says PROBLEM.
 
 ## Step 1: One-time setup (skip any you already did)
 

@@ -13,6 +13,7 @@
     "models": "node scripts/download_models.mjs",
     "test": "node scripts/run_tests.mjs",
     "doctor": "node scripts/doctor.mjs",
+    "setup": "npm install --ignore-scripts && npm rebuild sharp && npm run native",
     "native": "node scripts/native_for_electron.mjs",
     "postinstall": "node scripts/native_for_electron.mjs"
   },
