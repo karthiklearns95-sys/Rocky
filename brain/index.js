@@ -113,6 +113,7 @@ class Brain {
   setupListeners() {
     eventBus.on('ABORT_EXECUTION', () => {
       console.log('[Brain] 🛑 Global Abort Triggered via eventBus.');
+      this.agentLoop.pendingPlan.take();   // "stop" is also a no to "Should Rocky ...?"
       runtimeCoordinator.handleInterrupt('User triggered global abort');
     });
 

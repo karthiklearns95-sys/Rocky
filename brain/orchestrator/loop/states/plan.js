@@ -1,4 +1,5 @@
 import process from 'process';
+import eventBus from '#services/eventBus.js';
 import { ROCKY_SYSTEM_PROMPT } from '#brain/personality/rockyPersonality.js';
 import { workflowCache } from '#memory/workflowCache.js';
 import { buildPlannerContext } from '#memory/contextManager.js';
@@ -108,6 +109,7 @@ async function planAutomation(loop, ctx) {
   console.log(`[AgentLoop] Asking first: ${risk}.`);
   ctx.directResponse = loop.pendingPlan.ask(ctx.plan, ctx.userText, risk);
   ctx.asked = true;
+  eventBus.emit('AWAIT_REPLY');   // the voice then accepts a plain "yes" without the wake word
   ctx.state = STATE.COMPLETE;
 }
 

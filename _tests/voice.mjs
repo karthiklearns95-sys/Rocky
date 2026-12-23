@@ -666,5 +666,25 @@ await test('leftover clips from a crash are removed on start, fresh ones are kep
   assert.equal(removeStaleClips('/definitely/not/here'), 0);
 });
 
+console.log('\nAsking a question');
+await test('after a yes/no question Rocky listens without the wake word, once, and only when he has finished talking', async () => {
+  const { default: shared, VoiceController } = await import('../voice/voiceController.js');
+  const { default: bus } = await import('../services/eventBus.js');
+  const { default: state } = await import('../services/stateManager.js');
+  const ears = { rockySpeaking() {}, startListening() {} };
+  shared.stt = ears; shared.tts = { speak: async () => {} };      // the app's own controller hears the same bus
+  let finish; const vc = new VoiceController({ stt: ears, tts: { speak: () => new Promise((r) => { finish = r; }) } });
+  const opened = []; vc.startFollowUpWindow = (ms) => { opened.push(ms); state.setState('listening'); };
+  shared.startFollowUpWindow = () => {};
+  const settle = () => new Promise((r) => setImmediate(r));
+  bus.emit('AWAIT_REPLY'); bus.emit('RESPONSE_READY', 'Should Rocky press Delete? Yes or no.');
+  await settle(); assert.deepEqual(opened, [], 'not while he is still talking');
+  finish(); await settle(); assert.equal(opened.length, 1);
+  assert.equal(interpretTranscript('Yes.', { listening: state.getState() === 'listening' }).kind, 'command');
+  bus.emit('RESPONSE_READY', 'Done.'); await settle(); finish(); await settle();
+  assert.equal(opened.length, 1, 'an ordinary reply opens nothing');
+  state.setState('idle');
+});
+
 console.log(`\nResults: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

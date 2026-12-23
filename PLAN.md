@@ -194,7 +194,7 @@ Legend: **Effort** S = under an hour, M = a few hours, L = a day or more. ❓ = 
 - [x] **M3. Record what really works.** `data/command_log.jsonl` (this computer only, `ROCKY_COMMAND_LOG=0` = off): each command, how it was handled, whether every step worked, and how long it took. "That didn't work" marks the last one wrong and drops its saved plan. `npm run stats` prints the success rate, speed and top failures.
   - ✅ **Done:** tests in `_tests/direct.mjs`; the golden traces now also pin the recorded outcome of every scenario. **Found and fixed:** commands ran as "background" work, so finished tasks never reached Rocky's mood or shared memories.
 - [x] **M4. Ask before anything risky.** Plans made by the AI that would pay, delete, upload, type into a terminal, or send/close something she did not mention are held back: "Should Rocky click "delete"? Yes or no." Expires after 60 s.
-  - ✅ **Done:** `brain/orchestrator/loop/riskCheck.js`; tests + golden trace; checked in the real app here.
+  - ✅ **Done:** `brain/orchestrator/loop/riskCheck.js`; tests + golden trace; checked in the real app here. After the question Rocky listens 12 s without the wake word, and "stop" cancels the waiting plan.
 - [ ] **M5. One AI call instead of two** for everything the rules do not cover (interpreter + planner → one). Waits for a week of `npm run stats`, so we can tell whether it helps.
 
 ## Group J: Installable app (deferred unless you want it) ❓D6

@@ -138,7 +138,7 @@ Tick these off. Say "Rocky" first each time.
 - [ ] Close the terminal running `npm run dev` with the window's X (not Ctrl+C), open a new one and run `npm run dev` again: you see the `[dev] Closed …` line, or nothing at all if the old one had already exited, and Rocky starts
 
 **Asking first, and keeping score**
-- [ ] Ask for something that needs a delete or a payment button, without doing it: Rocky asks "Should Rocky …? Yes or no." Say "Rocky, no": nothing happens
+- [ ] Ask for something that needs a delete or a payment button, without doing it: Rocky asks "Should Rocky …? Yes or no." Just say "no" (no "Rocky" needed right after he asks): nothing happens
 - [ ] After any command that went wrong, say "Rocky, that didn't work": he says he wrote it down
 - [ ] Use Rocky for a few days, then run `npm run stats` and send the output. It shows how many commands really worked and how fast (goal: 90% within 3 seconds)
 

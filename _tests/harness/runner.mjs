@@ -28,7 +28,7 @@ for (const m of ['get', 'set']) {
     return r;
   };
 }
-for (const ev of ['MOVE_AGENT', 'TASK_RESULT', 'RESPONSE_READY']) {
+for (const ev of ['MOVE_AGENT', 'TASK_RESULT', 'RESPONSE_READY', 'AWAIT_REPLY']) {
   eventBus.on(ev, (p) => globalThis.__T?.main(`event.${ev}`, p));
 }
 process.on('aura_telemetry', (p) => globalThis.__T?.main('telemetry', p));
