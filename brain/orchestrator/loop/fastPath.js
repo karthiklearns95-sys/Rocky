@@ -4,6 +4,7 @@ import getActiveWindow from '../../../automation/system/getActiveWindow.js';
 import { loadDisplays } from '../../../automation/system/displays.js';
 import getSystemMetrics from '../../../automation/system/getSystemMetrics.js';
 import { userTextOf } from '../planUtils.js';
+import { normalizeSpoken } from '../../../resolver/appLaunchPlan.js';
 import { DEBUG_MODE } from './constants.js';
 import config from '../../../config/app.config.js';
 
@@ -28,11 +29,10 @@ export function fastIntentHandler(input) {
   let goal;
   try { goal = JSON.parse(input)?.goal || ''; } catch { goal = lower; }
 
-  if (lower.includes('volume up') || goal === 'volume_up')    return { tool: 'systemControl', args: { action: 'volume up' } };
-  if (lower.includes('volume down') || goal === 'volume_down') return { tool: 'systemControl', args: { action: 'volume down' } };
-  if (lower.includes('mute') || goal === 'mute')              return { tool: 'systemControl', args: { action: 'mute' } };
-  if (lower.includes('screenshot') || goal === 'take_screenshot') return { tool: 'takeScreenshot', args: {} };
-  if (/\b(close|exit)\s+(this\s+)?(window|app)\b/.test(lower) || goal === 'close_app') {
+  const volume = parseVolume(lower) || { volume_up: 'volume up', volume_down: 'volume down', mute: 'mute' }[goal];
+  if (volume) return { tool: 'systemControl', args: { action: volume } };
+  if (SCREENSHOT.test(politeless(lower)) || goal === 'take_screenshot') return { tool: 'takeScreenshot', args: {} };
+  if (/^(?:close|exit|quit)\s+(?:(?:this|the|that|current)\s+)*(?:window|app)$/.test(politeless(lower)) || goal === 'close_app') {
     return { tool: 'pressKey', args: { key: '%{F4}' }, moveNearActiveClose: true };
   }
 
@@ -55,6 +55,30 @@ export function fastIntentHandler(input) {
      return { tool: 'pressKey', args: { key } };
   }
 
+  return null;
+}
+
+/** Without "please", "can you", a wake word and closing punctuation: what is left must BE the command. */
+const politeless = (text) => normalizeSpoken(text)
+  .replace(/^(?:(?:please|can you|could you|will you|would you|just)\s+)+/, '')
+  .replace(/\s+(?:please|for me|now)$/, '').trim();
+
+const SCREENSHOT = /^(?:(?:take|grab|capture|get|make)\s+)?(?:me\s+)?(?:a\s+|another\s+)?screen\s?shot(?:\s+of\s+.+)?$/;
+
+/**
+ * "Volume up", "turn the volume up a bit", "make it louder", "set the volume to 30", "mute" -> what to
+ * tell systemControl, or null. Only when the whole sentence is about the volume: "mute" used to match
+ * anywhere, so "how long is my commute" muted the laptop. Exported for tests.
+ */
+export function parseVolume(text) {
+  const t = politeless(text).replace(/\s+(?:a (?:little|bit|little bit|lot)|slightly|more)$/, '').replace(/%| percent$/, '').trim();
+  const sound = '(?:(?:the|my|your|system|computer|laptop)\\s+)*(?:volume|sound|audio)';
+  const is = (re) => new RegExp(`^(?:${re})$`).test(t);
+  const level = t.match(new RegExp(`^(?:(?:set|turn|put|change|make|bring)\\s+)?${sound}\\s+(?:(?:up|down)\\s+)?(?:to|at)?\\s*(\\d{1,3})$`));
+  if (level && Number(level[1]) <= 100) return `volume ${Number(level[1])}`;
+  if (is(`(?:(?:turn|put|crank|bring)\\s+)?${sound}\\s+(?:up|higher|louder)|(?:turn|crank|bring)\\s+up\\s+${sound}|(?:increase|raise)\\s+${sound}|(?:make\\s+(?:it|${sound})\\s+)?louder|turn it up`)) return 'volume up';
+  if (is(`(?:(?:turn|put|bring)\\s+)?${sound}\\s+(?:down|lower|quieter)|(?:turn|bring)\\s+down\\s+${sound}|(?:decrease|lower|reduce)\\s+${sound}|(?:make\\s+(?:it|${sound})\\s+)?(?:quieter|softer)|turn it down`)) return 'volume down';
+  if (is(`(?:un)?mute(?:\\s+(?:it|everything|${sound}|(?:the|my)\\s+(?:computer|laptop|pc)))?`)) return 'mute';
   return null;
 }
 
@@ -82,8 +106,11 @@ export function parseMove(text) {
 /** What Rocky says after moving. */
 export const moveReply = (where) => formatResponse(where === 'center' ? 'Rocky is back in the middle.' : `Rocky moved ${where}.`);
 
-/** Carry out a fast-path action and return Rocky's reply. */
-export async function runFastPath(loop, fastAction, rawInput) {
+/**
+ * Carry out a fast-path action and return Rocky's reply.
+ * @param {(o: {ok: boolean, reason?: string}) => void} [outcome] told when it did not work
+ */
+export async function runFastPath(loop, fastAction, rawInput, outcome = () => {}) {
   if (DEBUG_MODE) console.log(`[AgentLoop] ⚡ Fast Path Hit:`, fastAction);
 
   if (fastAction.delegateTask) {
@@ -112,6 +139,18 @@ export async function runFastPath(loop, fastAction, rawInput) {
       await new Promise(resolve => setTimeout(resolve, 450));
     }
   }
-  await loop.toolManager.execute(fastAction.tool, fastAction.args);
-  return formatResponse(`Rocky executed ${fastAction.tool}. Amaze.`);
+  const result = await loop.toolManager.execute(fastAction.tool, fastAction.args);
+  // The result used to be ignored: Rocky said "executed" even when nothing had happened.
+  if (result?.success === false) {
+    outcome({ ok: false, reason: result.error });
+    return formatResponse(`That didn't work: ${result.error}`);
+  }
+  return formatResponse(fastReply(fastAction));
+}
+
+function fastReply({ tool, args, moveNearActiveClose }) {
+  if (moveNearActiveClose) return 'Rocky closed it.';
+  if (tool === 'takeScreenshot') return 'Rocky took a screenshot.';
+  if (tool === 'systemControl') return args.action === 'mute' ? 'Sound toggled.' : `${args.action[0].toUpperCase()}${args.action.slice(1)}.`;
+  return { '{MEDIA_NEXT}': 'Next one.', '{MEDIA_PREV}': 'Previous one.' }[args.key] || 'Play or pause, Rocky pressed it.';
 }

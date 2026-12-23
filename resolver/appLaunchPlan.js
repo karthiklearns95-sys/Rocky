@@ -45,3 +45,14 @@ export function installedAppLaunchPlan(input, catalog = appCatalog) {
     { tool: 'focusWindow', input: { appName: name } },
   ];
 }
+
+/**
+ * "click File", "press the Save button": the foreground app's control, found and clicked by the normal
+ * click path (UI Automation, then OCR, with the click checked afterwards). No planning: the small
+ * model once turned "click File" into a Google search. Null when the sentence has more in it.
+ */
+export function directClickPlan(spoken) {
+  const m = String(spoken || '').match(/^(?:please\s+)?(?:click|press|tap|hit)\s+(?:on\s+)?(?:the\s+)?(.+?)(?:\s+(?:button|menu|tab|link|icon|option))?$/);
+  if (!m || /\b(and|then)\b/.test(m[1]) || m[1].split(/\s+/).length > 4) return null;
+  return [{ tool: 'mouseClick', input: { label: m[1] } }];
+}

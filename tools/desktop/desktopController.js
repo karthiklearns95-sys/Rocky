@@ -72,7 +72,11 @@ export async function desktopType(args, { locate = locateOnScreen, click = mouse
     await new Promise((r) => setTimeout(r, 120));
   }
 
-  await type({ text, _signal });
-  if (pressEnter) await key({ key: 'ENTER', _signal });
+  const typed = await type({ text, _signal });
+  if (typed?.success === false) return { success: false, error: typed.error || 'Rocky could not type.' };
+  if (pressEnter) {
+    const entered = await key({ key: 'ENTER', _signal });
+    if (entered?.success === false) return { success: false, error: entered.error || 'Rocky could not press Enter.' };
+  }
   return { success: true, data: `Typed into ${query ? `"${query}"` : 'the focused window'}.` };
 }

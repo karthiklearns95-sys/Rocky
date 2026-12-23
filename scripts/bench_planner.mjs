@@ -1,10 +1,13 @@
-// Which model plans Rocky's tasks best on THIS laptop?   (needs Ollama running)
-//   node scripts/bench_planner.mjs gemma3:4b qwen3.5:4b
-// Pull the models first (ollama pull qwen3.5:4b). Each model plans the same real commands; every plan
-// is scored on: valid steps, the plan check (does it do only what was asked), the tools the command
-// needs, and seconds per plan. Nothing is executed: plans are only made and inspected.
+// How well does Rocky plan on THIS laptop, and which model is best?   (needs Ollama running)
+//   node scripts/bench_planner.mjs gemma3:4b                 the way Rocky really works: fixed rules first,
+//                                                            then the model, checked, with one second try
+//   node scripts/bench_planner.mjs --model-only gemma3:4b    every command to the model, to compare models
+// Pull the models first (ollama pull <name>). Each plan is scored on: valid steps, the plan check (does
+// it do only what was asked), the tools the command needs, and seconds per plan. Nothing is executed:
+// plans are only made and inspected.
 import { fileURLToPath } from 'url';
 import { checkPlan } from '../brain/orchestrator/loop/planCheck.js';
+import { checkedPlan } from '../brain/orchestrator/loop/checkedPlan.js';
 
 const WEB = ['browserOpen', 'browserType', 'browserClick', 'browserRead', 'browserTabs', 'browserMedia', 'browserDownload'];
 const CLICK = ['mouseClick', 'desktopClick'];
@@ -32,6 +35,17 @@ export const CASES = [
   { say: 'pause the youtube video', need: [['browserMedia', 'browserClick']] },
   { say: 'list my browser tabs', need: [['browserTabs']] },
   { say: 'download the pdf on this page', need: [['browserDownload', 'browserClick']] },
+  // These need the model: no fixed rule covers them.
+  { say: 'open notepad and write a short poem about rain', need: [['open_resource'], TYPE], not: WEB },
+  { say: 'type hello in notepad', need: [['open_resource', 'focusWindow'], TYPE], text: 'hello', not: WEB },
+  { say: 'click reply and type thank you', need: [CLICK, TYPE], text: 'thank you', not: WEB },
+  { say: 'open word and type meeting notes and save it', need: [['open_resource'], TYPE, ['pressKey', ...CLICK]], text: 'meeting notes', not: WEB },
+  { say: 'open settings and click bluetooth', need: [['open_resource'], CLICK], not: WEB },
+  { say: 'copy everything in this window', need: [['pressKey']], not: WEB },
+  { say: 'play believer on youtube', need: [['browserOpen'], ['browserType']], text: 'believer' },
+  { say: 'go to github.com and click sign in', need: [['browserOpen'], ['browserClick']] },
+  { say: 'open wikipedia and search for black holes then open the first result', need: [['browserOpen'], ['browserType'], ['browserClick']], text: 'black holes' },
+  { say: 'upload resume.pdf to this page', need: [['browserUpload']] },
 ];
 
 /** Score one plan for one case. Returns { valid, checked, tools, text, ok, why }. */
@@ -42,36 +56,62 @@ export function scorePlan(c, steps) {
   const verdict = checkPlan(steps, { request: c.say });
   if (!verdict.ok) why.push(`plan check: ${verdict.reason}`);
   const used = steps.map((s) => s.tool);
-  const missing = (c.need || []).filter((group) => !group.some((t) => used.includes(t)));
+  // A search address that already contains the words ("…/results?search_query=lo-fi") needs no typing.
+  const opened = steps.filter((s) => s.tool === 'browserOpen').map((s) => { try { return decodeURIComponent(String(s.input?.url || '').replace(/\+/g, ' ')).toLowerCase(); } catch { return ''; } }).join(' ');
+  const inAddress = Boolean(c.text) && opened.includes(c.text);
+  const missing = (c.need || []).filter((group) => !group.some((t) => used.includes(t)) && !(inAddress && group.includes('browserType')));
   const banned = used.filter((t) => (c.not || []).includes(t));
   if (missing.length) why.push(`missing ${missing.map((g) => g.join('/')).join(', ')}`);
   if (banned.length) why.push(`should not use ${[...new Set(banned)].join(', ')}`);
   const typed = steps.filter((s) => TYPE.includes(s.tool)).map((s) => String(s.input?.text || '').toLowerCase()).join(' ');
-  const text = !c.text || typed.includes(c.text);
+  const text = !c.text || inAddress || typed.includes(c.text);
   if (!text) why.push(`does not type "${c.text}"`);
   const tools = !missing.length && !banned.length;
   return { valid, checked: verdict.ok, tools, text, ok: verdict.ok && tools && text, why };
 }
 
-async function main(models) {
+/** The steps Rocky's fixed rules give for a command, or null when it goes to the model. */
+async function ruleSteps(say, catalog) {
+  const { quickAnswer } = await import('../brain/quickAnswers.js');
+  const { fastIntentHandler } = await import('../brain/orchestrator/loop/fastPath.js');
+  const { directCommand } = await import('../brain/orchestrator/directCommands.js');
+  if (quickAnswer(say)) return [{ tool: 'calculate', input: { expression: say } }];   // answered on the spot
+  const instant = fastIntentHandler(say);
+  if (instant?.tool) return [{ tool: instant.tool, input: instant.args }];
+  return directCommand(say, { catalog })?.steps || null;
+}
+
+async function main(models, { modelOnly = false } = {}) {
   const { default: LocalProvider } = await import('../brain/aiProvider/localProvider.js');
   const { default: WorkflowPlanner } = await import('../brain/planner/workflowPlanner.js');
+  const { appCatalog } = await import('../resolver/installedApps.js');
   const quiet = (fn) => async (...a) => { const l = console.log, e = console.error; console.log = console.error = () => {}; try { return await fn(...a); } finally { console.log = l; console.error = e; } };
+  if (!modelOnly) await quiet(() => appCatalog.find('notepad'))().catch(() => null);   // the list of installed apps, which the rules need
   const results = [];
   for (const model of models) {
     const planner = new WorkflowPlanner(new LocalProvider(model));
     await quiet(() => planner.aiProvider.warmUp?.())();          // loading the model is not part of the score
-    console.log(`\n${model}`);
-    const row = { model, ok: 0, valid: 0, checked: 0, tools: 0, secs: [] };
+    console.log(`\n${model}${modelOnly ? ' (model only)' : ''}`);
+    const row = { model, ok: 0, valid: 0, checked: 0, tools: 0, secs: [], byModel: 0, okByModel: 0 };
     for (const c of CASES) {
       const t0 = Date.now();
-      const plan = await quiet(() => planner.createPlan('desktop_automation', {}, [], 1, '', {}, c.say))();
+      let steps = modelOnly ? null : await quiet(ruleSteps)(c.say, appCatalog);
+      const how = steps ? 'rule ' : 'model';
+      if (!steps) {
+        const ctx = { userText: c.say, intentData: { goal: 'desktop_automation', entities: {} }, domain: 'automation' };
+        const last = {};
+        const r = await quiet(() => checkedPlan(ctx, async (history) => (last.plan = await planner.createPlan('desktop_automation', {}, history, 1, '', {}, c.say))))();
+        steps = r.ok ? r.plan : last.plan?.steps;                // a refused plan is still scored, to show why
+        row.byModel++;
+      }
       const secs = (Date.now() - t0) / 1000;
-      const s = scorePlan(c, plan.steps);
+      const s = scorePlan(c, steps);
       row.secs.push(secs);
+      if (s.ok && how === 'model') row.okByModel++;
       for (const k of ['ok', 'valid', 'checked', 'tools']) if (s[k]) row[k]++;
-      console.log(`  ${s.ok ? 'PASS' : 'FAIL'} ${secs.toFixed(1).padStart(5)}s  ${c.say}${s.ok ? '' : `  -> ${s.why.join('; ')}`}`);
+      console.log(`  ${s.ok ? 'PASS' : 'FAIL'} ${secs.toFixed(1).padStart(5)}s  ${how}  ${c.say}${s.ok ? '' : `  -> ${s.why.join('; ')}`}`);
     }
+    console.log(`  the model itself: ${row.okByModel} of ${row.byModel} right`);
     results.push(row);
   }
   const n = CASES.length, avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
@@ -84,7 +124,9 @@ async function main(models) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const models = process.argv.slice(2);
-  if (!models.length) { console.log('Usage: node scripts/bench_planner.mjs <model> [<model> ...]   e.g. gemma3:4b qwen3.5:4b'); process.exit(1); }
-  await main(models);
+  const args = process.argv.slice(2);
+  const models = args.filter((a) => !a.startsWith('--'));
+  if (!models.length) { console.log('Usage: node scripts/bench_planner.mjs [--model-only] <model> [<model> ...]   e.g. gemma3:4b'); process.exit(1); }
+  await main(models, { modelOnly: args.includes('--model-only') });
+  process.exit(0);   // the app list keeps helper processes open
 }

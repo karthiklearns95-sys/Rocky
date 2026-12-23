@@ -1,6 +1,6 @@
 /** Plan check: plans must do what Grace asked (cases from the real laptop runs). node _tests/plancheck.mjs */
 import assert from 'assert/strict';
-import { checkPlan } from '../brain/orchestrator/loop/planCheck.js';
+import { checkPlan, isWebRequest } from '../brain/orchestrator/loop/planCheck.js';
 import WorkflowCache from '../memory/workflowCache.js';
 import { CASES, scorePlan } from '../scripts/bench_planner.mjs';
 
@@ -34,7 +34,24 @@ await test('absurdly long plans are refused', () => {
   assert.equal(checkPlan(Array.from({ length: 11 }, () => S('pressKey', { key: 'a' })), { request: 'press a' }).ok, false);
 });
 
+await test('the misses of the laptop benchmark: web plans for things on the screen, and half plans', () => {
+  assert.match(checkPlan([S('browserOpen', { url: 'google.com' }), S('browserType', { query: 'search', text: 'karthik' })], { request: 'type karthik in the search box' }).reason, /uses the web/);
+  assert.match(checkPlan([S('browserType', { query: 'Search', text: 'Search' })], { request: 'focus on chrome' }).reason, /uses the web/);
+  assert.match(checkPlan([S('desktopType', { query: 'search', text: 'believer' })], { request: 'open spotify and search for believer' }).reason, /never opens spotify/);
+  assert.match(checkPlan([S('browserOpen', { url: 'https://youtube.com' }), S('browserClick', { query: 'search' })], { request: 'search youtube for lo-fi music' }).reason, /never searches for "lo-fi music"/);
+  assert.match(checkPlan([S('browserOpen', { url: 'https://google.com' })], { request: 'open google and search for weather in pune' }).reason, /never searches for "weather"/);
+});
+await test('which requests are about the web', () => {
+  for (const r of ['search youtube for cats', 'go to github.com', 'search for cats', 'open chrome', 'pause the video', 'close this tab', 'look up the weather']) assert.equal(isWebRequest(r), true, r);
+  for (const r of ['focus on chrome', 'type karthik in the search box', 'open spotify and search for believer', 'click the search button', 'close edge', 'open notepad', 'turn the volume up']) assert.equal(isWebRequest(r), false, r);
+});
+
 console.log('\nAccepted');
+await test('a search whose words are in the address, or half remembered ("my notes" -> "notes")', () => {
+  assert.equal(checkPlan([S('browserOpen', { url: 'https://www.youtube.com/results?search_query=lo-fi+music' })], { request: 'search youtube for lo-fi music' }).ok, true);
+  assert.equal(checkPlan([S('open_resource', { query: 'spotify' }), S('desktopType', { query: 'search', text: 'believer' })], { request: 'open spotify and search for believer and play it' }).ok, true);
+  assert.equal(checkPlan([S('focusWindow', { appName: 'word' }), S('desktopType', { query: 'search', text: 'notes' })], { request: 'search for my notes in word' }).ok, true);
+});
 await test('web plans for web requests', () => {
   assert.equal(checkPlan([S('browserOpen', { url: 'https://youtube.com' }), S('browserType', { query: 'search', text: 'lo-fi music' })], { request: 'search youtube for lo-fi music' }).ok, true);
   for (const request of ['open github.com', 'look up the weather online', 'download the pdf', 'go to https://example.org'])
@@ -89,10 +106,38 @@ await test('typing the wrong text, no steps, or a missing tool each fail with a 
   assert.match(scorePlan(c, [S('open_resource', { query: 'notepad' }), S('typeText', { text: 'goodbye' })]).why.join(), /does not type "hello world"/);
   assert.equal(scorePlan(c, []).valid, false);
   assert.match(scorePlan(caseFor('search youtube for lo-fi music'), [S('browserOpen', { url: 'youtube.com' })]).why.join(), /missing browserType/);
+  assert.equal(scorePlan(caseFor('search youtube for lo-fi music'), [S('browserOpen', { url: 'https://www.youtube.com/results?search_query=lo-fi%20music' })]).ok, true);
 });
-await test('there are 20 commands and every one has something to check', () => {
-  assert.equal(CASES.length, 20);
+await test('there are 30 commands and every one has something to check', () => {
+  assert.equal(CASES.length, 30);
   for (const c of CASES) assert.ok(c.need?.length, c.say);
+});
+
+console.log('\nThe planner itself');
+const { default: WorkflowPlanner } = await import('../brain/planner/workflowPlanner.js');
+const { checkedPlan } = await import('../brain/orchestrator/loop/checkedPlan.js');
+const quiet = async (fn) => { const l = console.log, e = console.error; console.log = console.error = () => {}; try { return await fn(); } finally { console.log = l; console.error = e; } };
+await test('browser tools are offered only for web requests, and the tool names are fixed for the model', async () => {
+  const seen = [];
+  const planner = new WorkflowPlanner({ generateStructured: async (prompt, schema) => { seen.push({ prompt, tools: schema.properties.steps.items.properties.tool.enum }); return { steps: [S('scroll')] }; } });
+  await quiet(() => planner.createPlan('desktop_automation', {}, [], 1, '', {}, 'type karthik in the search box'));
+  await quiet(() => planner.createPlan('desktop_automation', {}, [], 1, '', {}, 'go to github.com and click sign in'));
+  assert.ok(!seen[0].tools.includes('browserOpen') && !/browserOpen/.test(seen[0].prompt));
+  assert.ok(seen[1].tools.includes('browserOpen') && /browserOpen/.test(seen[1].prompt));
+  for (const s of seen) assert.ok(!s.tools.includes('webSearch') && !s.tools.includes('fetchAPI'), 'the loop refuses these for automation');
+});
+await test('a refused plan is asked for once more, with the reason; then given up', async () => {
+  const ctx = { userText: 'open spotify and search for believer', intentData: { goal: 'x', entities: {} }, domain: 'automation' };
+  const good = [S('open_resource', { query: 'spotify' }), S('desktopType', { query: 'search', text: 'believer' })];
+  const histories = [];
+  const answers = [{ steps: good.slice(1) }, { steps: good }];
+  const r = await quiet(() => checkedPlan(ctx, async (h) => { histories.push(h); return answers.shift(); }));
+  assert.equal(r.ok, true); assert.equal(r.tries, 2);
+  assert.deepEqual(histories[0], []);
+  assert.match(histories[1][0].refused_because, /never opens spotify/);
+  const bad = await quiet(() => checkedPlan(ctx, async () => ({ steps: good.slice(1) })));
+  assert.equal(bad.ok, false); assert.equal(bad.tries, 2); assert.match(bad.reason, /never opens/);
+  assert.equal((await quiet(() => checkedPlan(ctx, async () => ({ steps: [] })))).reason, 'empty');
 });
 
 console.log(`\nResults: ${passed} passed, ${failed} failed`);

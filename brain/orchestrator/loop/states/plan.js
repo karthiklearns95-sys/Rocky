@@ -5,7 +5,9 @@ import { buildPlannerContext } from '#memory/contextManager.js';
 import { semanticRouter } from '../../semanticRouter.js';
 import { withGuard } from '../../../runtime/executionGuard.js';
 import { sanitizePlan } from '../planSanitizer.js';
+import { checkedPlan } from '../checkedPlan.js';
 import { checkPlan } from '../planCheck.js';
+import { riskyStep } from '../riskCheck.js';
 import { STATE, DEBUG_MODE } from '../constants.js';
 
 /**
@@ -97,8 +99,20 @@ export function planUsesRawCoordinates(plan) {
   ));
 }
 
-// Automation: router (L0) -> cached plan (L1) -> LLM planner (L2)
+/** Make a plan, then hold it back when it would pay, delete, send or run something: she decides first. */
 async function planAutomation(loop, ctx) {
+  await findPlan(loop, ctx);
+  if (ctx.state !== STATE.EXECUTE) return;
+  const risk = riskyStep(ctx.plan, ctx.userText);
+  if (!risk) return;
+  console.log(`[AgentLoop] Asking first: ${risk}.`);
+  ctx.directResponse = loop.pendingPlan.ask(ctx.plan, ctx.userText, risk);
+  ctx.asked = true;
+  ctx.state = STATE.COMPLETE;
+}
+
+// Automation: router (L0) -> cached plan (L1) -> LLM planner (L2)
+async function findPlan(loop, ctx) {
   if (loop.uiMapCoordinator.shouldLoadActiveUIMap(ctx)) {
     await loop.uiMapCoordinator.attachValidatedUIMap(ctx);
   }
@@ -106,6 +120,7 @@ async function planAutomation(loop, ctx) {
   const deterministicPlan = await semanticRouter.getDeterministicRoute(ctx, loop.aiProvider);
   if (deterministicPlan) {
     if (DEBUG_MODE) console.log(`[AgentLoop] Semantic deterministic plan selected.`);
+    ctx.how = 'router';
     ctx.plan = sanitizePlan(ctx, deterministicPlan);
     ctx.state = STATE.EXECUTE;
     return;
@@ -118,53 +133,52 @@ async function planAutomation(loop, ctx) {
       if (DEBUG_MODE) console.log(`[AgentLoop] Skipping L1 cache: coordinate plan needs a validated UI map.`);
     } else {
       if (DEBUG_MODE) console.log(`[AgentLoop] 🔁 L1 Cache Hit.`);
-      if (acceptPlan(ctx, sanitizePlan(ctx, cachedPlan), 'saved plan')) return;
+      if (acceptSavedPlan(ctx, sanitizePlan(ctx, cachedPlan))) return;
     }
   }
 
   // 🧠 4. WORKFLOW PLANNER (L2/Heavy Path)
-  let planResponse;
   const basePrompt = ctx.options?.isFollowUp && ctx.options?.lastContextWindow
       ? `[FOLLOW-UP: User is continuing task on '${ctx.options.lastContextWindow}']. ${ctx.userText}`
       : ctx.userText;
   const strictContext = await buildPlannerContext(basePrompt, ctx.sessionId, loop.aiProvider);
+  ctx.how = 'model';
+  let result;
   try {
     process.emit('aura_telemetry', { status: 'thinking', source: 'L2_Planner' });
-    planResponse = await withGuard(
-      loop.planner.createPlan(ctx.intentData.goal, ctx.intentData.entities, [], 1, strictContext, ctx.uiMap || {}, ctx.userText),
+    result = await checkedPlan(ctx, (history) => withGuard(
+      loop.planner.createPlan(ctx.intentData.goal, ctx.intentData.entities, history, 1, strictContext, ctx.uiMap || {}, ctx.userText),
       ctx.signal,
       'planner'
-    );
+    ));
   } catch (err) {
     if (err.name === 'AbortError') throw err;
-    planResponse = { steps: [] };
+    result = { ok: false, plan: [], reason: 'empty' };
   }
 
-  const steps = sanitizePlan(ctx, planResponse.steps || []);
-  if (!steps.length) {
-    if (DEBUG_MODE) console.log(`[AgentLoop] Invalid or empty plan generated.`);
-    ctx.directResponse = "Grace, I couldn't figure out the steps to do that. Can you rephrase?";
-    ctx.state = STATE.COMPLETE;
+  if (result.ok) {
+    ctx.plan = result.plan;
+    ctx.state = STATE.EXECUTE;
     return;
   }
-  if (!acceptPlan(ctx, steps, 'new plan')) {
-    ctx.directResponse = "Grace, I'm not sure how to do that. Can you say it another way?";
-    ctx.state = STATE.COMPLETE;
-  }
+  if (DEBUG_MODE) console.log(`[AgentLoop] No usable plan (${result.reason}).`);
+  ctx.refused = result.reason === 'empty' ? 'the planner found no steps' : `plan refused: ${result.reason}`;
+  ctx.directResponse = result.reason === 'empty'
+    ? "Grace, I couldn't figure out the steps to do that. Can you rephrase?"
+    : "Grace, I'm not sure how to do that. Can you say it another way?";
+  ctx.state = STATE.COMPLETE;
 }
 
-/**
- * Run a plan only if it does what Grace asked (planCheck.js). Returns true when the plan was taken.
- * A refused plan never runs; useless steps in an accepted one are dropped first.
- */
-function acceptPlan(ctx, steps, source) {
+/** Take a saved plan only if it still does what Grace asked (planCheck.js); otherwise forget it. */
+function acceptSavedPlan(ctx, steps) {
   const verdict = checkPlan(steps, { request: ctx.userText, entities: ctx.intentData?.entities, domain: ctx.domain });
   for (const d of verdict.dropped) console.log(`[AgentLoop] Plan check: dropped ${d}.`);
   if (!verdict.ok) {
-    console.log(`[AgentLoop] Plan check: refused the ${source} for "${ctx.userText}": ${verdict.reason}.`);
-    if (source === 'saved plan') workflowCache.invalidate(ctx.intentData.goal, ctx.intentData.entities, ctx.userText);
+    console.log(`[AgentLoop] Plan check: refused the saved plan for "${ctx.userText}": ${verdict.reason}.`);
+    workflowCache.invalidate(ctx.intentData.goal, ctx.intentData.entities, ctx.userText);
     return false;
   }
+  ctx.how = 'cache';
   ctx.plan = verdict.plan;
   ctx.state = STATE.EXECUTE;
   return true;

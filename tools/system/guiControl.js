@@ -1,6 +1,8 @@
 import { mouse, keyboard, Point, Key } from '@nut-tree-fork/nut-js';
 import { screenChanged } from './screenCache.js';
 import { movePointer } from '../../automation/system/pointer.js';
+import getActiveWindow from '../../automation/system/getActiveWindow.js';
+import { parseKeys, describeKeys, closesWindow, notClosable } from './keys.js';
 
 const nutMove = (x, y) => mouse.setPosition(new Point(x, y));
 
@@ -76,48 +78,26 @@ async function typeTextImpl(args) {
   }
 }
 
-async function pressKeyImpl(args) {
-  const { key } = args;
-  if (!key) return { success: false, error: 'Grace, which key should Rocky press?' };
+async function pressKeyImpl(args, { board = keyboard, activeWindow = getActiveWindow } = {}) {
+  const wanted = args.key ?? args.keys;
+  if (!wanted) return { success: false, error: 'Grace, which key should Rocky press?' };
 
-  console.log(`[Tool: pressKey] Pressing: ${key}`);
+  // Unknown keys are refused. They used to be typed as text, so "^s" wrote ^s into the document.
+  const names = parseKeys(wanted);
+  if (!names || names.some((n) => Key[n] === undefined)) return { success: false, error: `Rocky doesn't know the key "${wanted}".` };
+  const label = describeKeys(names);
+  console.log(`[Tool: pressKey] Pressing: ${label}`);
 
   try {
     if (args._signal && args._signal.aborted) return { success: false, error: 'Aborted' };
-    
-    // Map string representations to nut.js Key enums
-    const keyMap = {
-      'ENTER': Key.Enter,
-      '{ENTER}': Key.Enter,
-      'SPACE': Key.Space,
-      '{SPACE}': Key.Space,
-      'TAB': Key.Tab,
-      '{TAB}': Key.Tab,
-      'ESCAPE': Key.Escape,
-      '{ESC}': Key.Escape,
-      'BACKSPACE': Key.Backspace,
-      '{BACKSPACE}': Key.Backspace,
-      '{PGUP}': Key.PageUp,
-      '{PGDN}': Key.PageDown,
-      '{MEDIA_PLAY_PAUSE}': Key.AudioPlay,
-      '{MEDIA_STOP}': Key.AudioStop,
-      '{MEDIA_NEXT}': Key.AudioNext,
-      '{MEDIA_PREV}': Key.AudioPrev,
-      '{VOLUME_MUTE}': Key.AudioMute,
-      '{VOLUME_DOWN}': Key.AudioVolDown,
-      '{VOLUME_UP}': Key.AudioVolUp,
-    };
 
-    const targetKey = keyMap[key.toUpperCase()] || Key[key] || null;
-
-    if (targetKey !== null) {
-       await keyboard.type(targetKey);
-    } else {
-       // Just type it as a string if we don't have an enum
-       await keyboard.type(key);
+    if (closesWindow(names)) {
+      const win = await activeWindow().catch(() => null);
+      const why = notClosable(win);
+      if (why) return { success: false, error: why };
     }
-    
-    return { success: true, data: `Rocky pressed ${key}.` };
+    await board.type(...names.map((n) => Key[n]));
+    return { success: true, data: `Rocky pressed ${label}.` };
   } catch (error) {
     console.error(`[Tool: pressKey] Error:`, error.message);
     return { success: false, error: error.message };

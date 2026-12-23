@@ -18,7 +18,11 @@ import { extractFacts } from '#memory/factExtractor.js';
 import { abortManager } from './runtime/abortManager.js';
 import { runtimeCoordinator } from './runtime/recoveryCoordinator.js';
 import { quickAnswer } from './quickAnswers.js';
-import { parseMove, moveReply } from './orchestrator/loop/fastPath.js';
+import { fastIntentHandler, parseMove, moveReply } from './orchestrator/loop/fastPath.js';
+import { directCommand } from './orchestrator/directCommands.js';
+import { workflowCache } from '#memory/workflowCache.js';
+import { yesOrNo } from './orchestrator/loop/riskCheck.js';
+import commandLog, { isComplaint } from '#services/commandLog.js';
 import { withGuard, AbortError } from './runtime/executionGuard.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -197,6 +201,7 @@ class Brain {
     runtimeCoordinator.setState('RUNNING');
     const signal = abortManager.getSignal();
     eventBus.emit('STATE_CHANGE', 'thinking');
+    let done = () => {};   // records how this command ended (services/commandLog.js)
 
     try {
       if (signal.aborted) return "Action aborted.";
@@ -207,9 +212,38 @@ class Brain {
         const pending = this.curiosity.takePending();
         if (pending && await this._handleCuriosityAnswer(pending, input)) return;
 
+        // "That didn't work": about the last command. Remember it, and never reuse that plan.
+        if (isComplaint(input)) {
+          const wrong = commandLog.markLastWrong();
+          if (wrong) {
+            workflowCache.forget(wrong.said);
+            console.log(`[Brain] Marked as wrong: "${wrong.said}"`);
+            eventBus.emit('RESPONSE_READY', `Grace, Rocky is sorry. Rocky wrote down that "${wrong.said}" went wrong. Say it another way?`);
+            return;
+          }
+        }
+
+        // The answer to "Should Rocky click Delete?". Anything but a yes leaves it undone.
+        const waiting = this.agentLoop.pendingPlan.take();
+        const answer = waiting && yesOrNo(input);
+        if (answer === 'yes') {
+          console.log(`[Brain] She said yes: ${waiting.action}`);
+          this.supervisor.runCommand(waiting.request, {
+            direct: { kind: 'confirmed', how: 'model', steps: waiting.plan }, done: commandLog.start(waiting.request),
+          });
+          return;
+        }
+        if (answer === 'no') {
+          eventBus.emit('RESPONSE_READY', 'Okay, Grace. Rocky leaves it.');
+          return;
+        }
+
+        done = commandLog.start(input);
+
         // The time, the date, simple sums: Rocky knows these himself. No model, no plan.
         const quick = quickAnswer(input);
         if (quick) {
+          done({ how: 'quick', ok: true });
           console.log(`[Brain] Answered directly: ${quick}`);
           eventBus.emit('RESPONSE_READY', quick);
           return;
@@ -220,8 +254,19 @@ class Brain {
         const move = parseMove(input);
         if (move) {
           console.log(`[Brain] Moving the avatar: ${move}`);
+          done({ how: 'move', ok: true });
           eventBus.emit('MOVE_AGENT', move);
           eventBus.emit('RESPONSE_READY', moveReply(move));
+          return;
+        }
+
+        // Everyday commands with fixed rules ("volume up", "open notepad and type hello"): no AI at all.
+        // Before, each of these first waited for the interpreter model and then for the planner.
+        const instant = fastIntentHandler(input);
+        const direct = instant ? null : directCommand(input);
+        if (instant || direct) {
+          console.log(`[Brain] No AI needed: ${instant ? 'instant command' : direct.kind}`);
+          this.supervisor.runCommand(input, { direct, done });
           return;
         }
       }
@@ -265,7 +310,7 @@ class Brain {
       const targetInput = semanticIntent ? JSON.stringify(semanticIntent) : input;
 
       // The Supervisor operates asynchronously and emits its own RESPONSE_READY events
-      this.supervisor.processInput(targetInput, semanticIntent, { rawInput: input, memoryContext: ragString.trim(), moodHint: this.mood.moodHint() });
+      this.supervisor.processInput(targetInput, semanticIntent, { rawInput: input, memoryContext: ragString.trim(), moodHint: this.mood.moodHint(), done });
 
       // Save to semantic memory via UserMemory (non-blocking)
       this.agentLoop.userMemory.saveMemory({ type: 'fact', content: `User said: ${input}`, confidence: 0.5 });
@@ -273,6 +318,7 @@ class Brain {
       console.log(`--- [Brain] Finished Routing to Supervisor ---\n`);
       return;
     } catch (error) {
+      done({ ok: error?.name === 'AbortError' ? null : false, reason: error?.message });
       if (error instanceof AbortError || error.name === 'AbortError') {
         console.log('[Brain] Process aborted cleanly.');
         eventBus.emit('RESPONSE_READY', "Grace, I've stopped what I was doing.");

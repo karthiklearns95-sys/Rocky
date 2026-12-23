@@ -16,10 +16,23 @@ import { fastIntentHandler, runFastPath } from './loop/fastPath.js';
 import { createContext, applyPreparsedIntent, ensureIntent } from './loop/context.js';
 import { handleExtractedFacts, rememberEpisode } from './loop/memoryHooks.js';
 import { generateFinalResponse } from './loop/finalResponse.js';
+import { PendingPlan } from './loop/riskCheck.js';
 import { handlePlanState } from './loop/states/plan.js';
 import { handleExecuteState } from './loop/states/execute.js';
 import { handleValidateState } from './loop/states/validate.js';
 import { handleRecoverState } from './loop/states/recover.js';
+
+/** How a run ended, for the command log: it worked only if every step of a plan was carried out. */
+function outcomeOf(ctx, signal) {
+  const steps = ctx.plan.map((s) => s.tool);
+  const how = ctx.how || (ctx.domain === 'research' ? 'research' : ctx.domain === 'conversation' ? 'chat' : 'model');
+  if (ctx.stopped || signal?.aborted || ctx.crashed?.name === 'AbortError') return { how, ok: null, reason: 'stopped', steps };
+  if (ctx.asked) return { how, ok: null, reason: 'asked first', steps };
+  if (ctx.crashed) return { how, ok: false, reason: ctx.crashed.message, steps };
+  if (ctx.finishedPlan || how === 'research' || how === 'chat') return { how, ok: true, steps };
+  const lastError = ctx.history.map((h) => h.result?.error || h.error).filter((e) => e && e !== 'Max retries reached.').at(-1);
+  return { how, ok: false, reason: ctx.refused || lastError || ctx.directResponse || 'not finished', steps };
+}
 
 /** Which function runs each state of the machine. */
 const STATE_HANDLERS = {
@@ -59,6 +72,8 @@ export default class AgentLoop {
       console.log("[AgentLoop] DEBUG MODE ENABLED.");
       console.log("[AgentLoop] Available tools:", toolManager.list().join(', '));
     }
+
+    this.pendingPlan = new PendingPlan();   // a risky plan waiting for "yes" (loop/riskCheck.js)
 
     this.isBusy = false;
     this.backgroundQueue = [];
@@ -150,7 +165,25 @@ export default class AgentLoop {
 
     // ⚡ 1. FAST PATH
     const fastAction = fastIntentHandler(rawInput);
-    if (fastAction) return runFastPath(this, fastAction, rawInput);
+    const report = options.onOutcome || (() => {});
+    if (fastAction && !options.direct) {
+      let ended = { ok: true };
+      const reply = await runFastPath(this, fastAction, rawInput, (o) => { ended = o; });
+      report({ how: 'instant', ...ended });
+      return reply;
+    }
+
+    // Steps already known from the fixed rules: nothing to look up, interpret or plan.
+    if (options.direct) {
+      const ctx = createContext({ rawInput, options, signal, activeWindow: null, ragContext: { facts: [], workflows: [] }, graphContext: [] });
+      ctx.intentData = { goal: options.direct.kind, entities: {}, domain: 'automation', actionable: true, route: 'execution', rawInput };
+      ctx.domain = 'automation';
+      ctx.direct = options.direct;
+      ctx.how = options.direct.how || 'rule';
+      ctx.plan = options.direct.steps.map((s) => ({ ...s, input: { ...s.input } }));
+      ctx.state = STATE.EXECUTE;
+      return this._runStateMachine(ctx, signal);
+    }
 
     // ⚡ 9. PARALLEL INIT (Retrieve Context + Get Window)
     // Memory is searched and facts are extracted from what Grace SAID, not from the interpreter's JSON.
@@ -177,6 +210,7 @@ export default class AgentLoop {
        if (signal && signal.abort) signal.abort(); // Internal abort
        ctx.state = STATE.COMPLETE;
        ctx.directResponse = "Execution was physically interrupted.";
+       ctx.stopped = true;
     };
     eventBus.on('execution:abort', abortListener);
 
@@ -204,7 +238,11 @@ export default class AgentLoop {
       if (ctx.directResponse) return formatResponse(ctx.directResponse);
 
       return await generateFinalResponse(this, ctx);
+    } catch (err) {
+      ctx.crashed = err;
+      throw err;
     } finally {
+      ctx.options?.onOutcome?.(outcomeOf(ctx, signal));
       // Every run registers the listener above, so every run (finished, failed, aborted or thrown)
       // must remove it. Before this, only an aborted run did, so listeners piled up one per task.
       eventBus.off('execution:abort', abortListener);

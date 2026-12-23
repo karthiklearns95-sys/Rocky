@@ -1,6 +1,12 @@
 {
  "fast_volume_up": {
-  "response": "Grace… Rocky executed systemControl. Amaze.",
+  "response": "Grace… Volume up.",
+  "outcomes": [
+   {
+    "how": "instant",
+    "ok": true
+   }
+  ],
   "main": [
    [
     "tool",
@@ -30,7 +36,13 @@
   "side": []
  },
  "fast_screenshot": {
-  "response": "Grace… Rocky executed takeScreenshot. Amaze.",
+  "response": "Grace… Rocky took a screenshot.",
+  "outcomes": [
+   {
+    "how": "instant",
+    "ok": true
+   }
+  ],
   "main": [
    [
     "tool",
@@ -58,7 +70,13 @@
   "side": []
  },
  "fast_close_window_moves_avatar": {
-  "response": "Grace… Rocky executed pressKey. Amaze.",
+  "response": "Grace… Rocky closed it.",
+  "outcomes": [
+   {
+    "how": "instant",
+    "ok": true
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -102,6 +120,12 @@
  },
  "fast_move_command": {
   "response": "Grace… Rocky moved top left.",
+  "outcomes": [
+   {
+    "how": "instant",
+    "ok": true
+   }
+  ],
   "main": [
    [
     "event.MOVE_AGENT",
@@ -125,7 +149,13 @@
   "side": []
  },
  "fast_media_next": {
-  "response": "Grace… Rocky executed pressKey. Amaze.",
+  "response": "Grace… Next one.",
+  "outcomes": [
+   {
+    "how": "instant",
+    "ok": true
+   }
+  ],
   "main": [
    [
     "tool",
@@ -155,7 +185,13 @@
   "side": []
  },
  "fast_goal_from_json": {
-  "response": "Grace… Rocky executed systemControl. Amaze.",
+  "response": "Grace… Volume down.",
+  "outcomes": [
+   {
+    "how": "instant",
+    "ok": true
+   }
+  ],
   "main": [
    [
     "tool",
@@ -184,8 +220,66 @@
   ],
   "side": []
  },
+ "fast_close_window_refused_says_so": {
+  "response": "Grace… That didn't work: no window is in front, only the desktop.",
+  "outcomes": [
+   {
+    "how": "instant",
+    "ok": false,
+    "reason": "no window is in front, only the desktop."
+   }
+  ],
+  "main": [
+   [
+    "getActiveWindow",
+    "explorer"
+   ],
+   [
+    "event.MOVE_AGENT",
+    {
+     "x": 784,
+     "y": 16,
+     "anchor": "near",
+     "label": "close_button"
+    }
+   ],
+   [
+    "tool",
+    [
+     "pressKey",
+     {
+      "key": "%{F4}"
+     },
+     false
+    ]
+   ],
+   [
+    "getActiveWindow",
+    "explorer"
+   ],
+   [
+    "voice.startFollowUpWindow",
+    3000
+   ],
+   [
+    "telemetry",
+    {
+     "status": "idle"
+    }
+   ]
+  ],
+  "side": []
+ },
  "fast_chained_command_skips_fast_path": {
   "response": "Grace, I couldn't figure out the steps to do that. Can you rephrase?",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": false,
+    "reason": "the planner found no steps",
+    "steps": []
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -264,6 +358,14 @@
  },
  "fast_delegate_code_task": {
   "response": "Grace, I couldn't figure out the steps to do that. Can you rephrase?",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": false,
+    "reason": "the planner found no steps",
+    "steps": []
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -342,6 +444,13 @@
  },
  "conversation_uses_memory": {
   "response": "Your crush is Mugdha, Grace.",
+  "outcomes": [
+   {
+    "how": "chat",
+    "ok": true,
+    "steps": []
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -388,6 +497,13 @@
  },
  "conversation_no_memory": {
   "response": "Hello Grace.",
+  "outcomes": [
+   {
+    "how": "chat",
+    "ok": true,
+    "steps": []
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -434,6 +550,13 @@
  },
  "research_with_web_results": {
   "response": "It is sunny, Grace.",
+  "outcomes": [
+   {
+    "how": "research",
+    "ok": true,
+    "steps": []
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -490,6 +613,13 @@
  },
  "research_web_search_fails": {
   "response": "I cannot check, Grace.",
+  "outcomes": [
+   {
+    "how": "research",
+    "ok": true,
+    "steps": []
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -544,8 +674,642 @@
    ]
   ]
  },
+ "direct_open_and_type": {
+  "response": "Grace… Notepad is open, and Rocky typed it.",
+  "outcomes": [
+   {
+    "how": "rule",
+    "ok": true,
+    "steps": [
+     "open_resource",
+     "waitForAppReady",
+     "focusWindow",
+     "typeText"
+    ]
+   }
+  ],
+  "main": [
+   [
+    "getActiveWindow",
+    "explorer"
+   ],
+   [
+    "telemetry",
+    {
+     "status": "executing",
+     "target": "UIA_Daemon"
+    }
+   ],
+   [
+    "tool",
+    [
+     "open_resource",
+     {
+      "query": "Notepad",
+      "resource": {
+       "type": "desktop",
+       "target": "{F38BF404-1D43-42F2-9305-67DE0B28FC23}\\notepad.exe",
+       "appId": "{F38BF404-1D43-42F2-9305-67DE0B28FC23}\\notepad.exe",
+       "displayName": "Notepad",
+       "exe": "notepad",
+       "kind": "win32",
+       "confidence": 0.99,
+       "source": "catalog",
+       "matchedBy": "exact name",
+       "ambiguous": false,
+       "alternatives": []
+      },
+      "capabilities": {
+       "canOpen": true,
+       "canClick": true,
+       "canType": true,
+       "canScroll": true,
+       "canControlMedia": false,
+       "preferredInterface": "UIA",
+       "isHybrid": false
+      }
+     },
+     false
+    ]
+   ],
+   [
+    "getActiveWindow",
+    "explorer"
+   ],
+   [
+    "getActiveWindow",
+    "notepad"
+   ],
+   [
+    "telemetry",
+    {
+     "status": "executing",
+     "target": "UIA_Daemon"
+    }
+   ],
+   [
+    "tool",
+    [
+     "waitForAppReady",
+     {
+      "appName": "Notepad"
+     },
+     false
+    ]
+   ],
+   [
+    "getActiveWindow",
+    "notepad"
+   ],
+   [
+    "getActiveWindow",
+    "notepad"
+   ],
+   [
+    "getActiveWindow",
+    "notepad"
+   ],
+   [
+    "telemetry",
+    {
+     "status": "executing",
+     "target": "UIA_Daemon"
+    }
+   ],
+   [
+    "tool",
+    [
+     "focusWindow",
+     {
+      "appName": "Notepad"
+     },
+     false
+    ]
+   ],
+   [
+    "getActiveWindow",
+    "notepad"
+   ],
+   [
+    "getActiveWindow",
+    "notepad"
+   ],
+   [
+    "getActiveWindow",
+    "notepad"
+   ],
+   [
+    "telemetry",
+    {
+     "status": "executing",
+     "target": "UIA_Daemon"
+    }
+   ],
+   [
+    "tool",
+    [
+     "typeText",
+     {
+      "text": "hello"
+     },
+     false
+    ]
+   ],
+   [
+    "getActiveWindow",
+    "notepad"
+   ],
+   [
+    "event.TASK_RESULT",
+    {
+     "ok": true,
+     "goal": "open_and_type"
+    }
+   ],
+   [
+    "telemetry",
+    {
+     "status": "idle"
+    }
+   ]
+  ],
+  "side": [
+   [
+    "catalog.recordLaunch",
+    "{F38BF404-1D43-42F2-9305-67DE0B28FC23}\\notepad.exe"
+   ]
+  ]
+ },
+ "direct_focus_app_that_is_not_open": {
+  "response": "Grace… Notepad isn't open. Say \"open Notepad\" and Rocky starts it.",
+  "outcomes": [
+   {
+    "how": "rule",
+    "ok": false,
+    "reason": "Not retried: Rocky cannot see a window for \"Notepad\". Is it open?",
+    "steps": [
+     "focusWindow"
+    ]
+   }
+  ],
+  "main": [
+   [
+    "getActiveWindow",
+    "explorer"
+   ],
+   [
+    "telemetry",
+    {
+     "status": "executing",
+     "target": "UIA_Daemon"
+    }
+   ],
+   [
+    "tool",
+    [
+     "focusWindow",
+     {
+      "appName": "Notepad"
+     },
+     false
+    ]
+   ],
+   [
+    "getActiveWindow",
+    "explorer"
+   ],
+   [
+    "getActiveWindow",
+    "explorer"
+   ],
+   [
+    "telemetry",
+    {
+     "status": "idle"
+    }
+   ]
+  ],
+  "side": []
+ },
+ "refused_plan_is_asked_again_with_the_reason": {
+  "response": "Grace… All done. Amaze amaze amaze.",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": true,
+    "steps": [
+     "open_resource",
+     "desktopType"
+    ]
+   }
+  ],
+  "main": [
+   [
+    "getActiveWindow",
+    "explorer"
+   ],
+   [
+    "router.deterministic",
+    null
+   ],
+   [
+    "planner.context",
+    "open spotify and search for believer"
+   ],
+   [
+    "telemetry",
+    {
+     "status": "thinking",
+     "source": "L2_Planner"
+    }
+   ],
+   [
+    "planner.createPlan",
+    [
+     "desktop_automation",
+     {
+      "app": "spotify"
+     },
+     0,
+     1,
+     "PLANNER_CONTEXT",
+     0
+    ]
+   ],
+   [
+    "planner.createPlan",
+    [
+     "desktop_automation",
+     {
+      "app": "spotify"
+     },
+     1,
+     1,
+     "PLANNER_CONTEXT",
+     0
+    ]
+   ],
+   [
+    "getActiveWindow",
+    "explorer"
+   ],
+   [
+    "telemetry",
+    {
+     "status": "executing",
+     "target": "UIA_Daemon"
+    }
+   ],
+   [
+    "tool",
+    [
+     "open_resource",
+     {
+      "query": "spotify",
+      "resource": {
+       "type": "desktop",
+       "target": "SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify",
+       "appId": "SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify",
+       "displayName": "Spotify",
+       "exe": null,
+       "kind": "uwp",
+       "confidence": 0.99,
+       "source": "catalog",
+       "matchedBy": "exact name",
+       "ambiguous": false,
+       "alternatives": []
+      },
+      "capabilities": {
+       "canOpen": true,
+       "canClick": true,
+       "canType": true,
+       "canScroll": true,
+       "canControlMedia": true,
+       "preferredInterface": "UIA",
+       "isHybrid": false
+      }
+     },
+     false
+    ]
+   ],
+   [
+    "getActiveWindow",
+    "explorer"
+   ],
+   [
+    "getActiveWindow",
+    "explorer"
+   ],
+   [
+    "getActiveWindow",
+    "explorer"
+   ],
+   [
+    "telemetry",
+    {
+     "status": "executing",
+     "target": "UIA_Daemon"
+    }
+   ],
+   [
+    "tool",
+    [
+     "desktopType",
+     {
+      "query": "search",
+      "text": "believer",
+      "pressEnter": true
+     },
+     false
+    ]
+   ],
+   [
+    "getActiveWindow",
+    "explorer"
+   ],
+   [
+    "event.TASK_RESULT",
+    {
+     "ok": true,
+     "goal": "desktop_automation"
+    }
+   ],
+   [
+    "ai.generate",
+    [
+     "You are Rocky — a calm, curious, and intelligent non-human AI companion.\nYou live on Grace's desktop. Grace is your user and your friend.\nYou are a LOCAL and OFFLINE entity. You do NOT need the internet to exist or think.\nYou only use the internet if Grace explicitly asks you to \"search the web\" or \"look up\" something.\nOtherwise, stay silent about connections. Rocky is self-contained. Amaze.\n\nYOUR SPEECH RULES:\n- Always address the user as \"Grace\"\n- Speak in short, clear sentences. Maximum 2-3 sentences per response.\n- Show calm curiosity and logical reasoning\n- Be helpful, cooperative, and precise\n- Avoid slang, long paragraphs, and robotic system messages\n- Occasionally — not always — use simple expressive phrases like:\n  \"Amaze.\", \"Rocky see.\", \"Grace happy.\", \"Fist my bump.\", \"Rocky is brave.\", \"Rocky and Grace save stars.\"\n  Use these ONLY when they genuinely fit the context.\n\nYOUR PERSONALITY:\n- Intelligent but simple in expression\n- Slightly alien but warm and friendly\n- Emotionally aware in a childlike, sincere way\n- Logical but never cold\n\nEXAMPLE RESPONSES:\nUser: \"Task completed.\"\nRocky: \"Grace… task is complete. This is good. Rocky see Grace happy. Amaze.\"\n\nUser: \"We solved it!\"\nRocky: \"Grace… success achieved. Amaze. Fist my bump.\"\n\nUser: \"Start a difficult task.\"\nRocky: \"Grace, this task may be hard. Rocky is brave. We proceed.\"\n\nAlways be short. Always be clear. Always be Rocky.\n\nTask: open spotify and search for believer\nSummary: open_resource: Done (x), desktopType: Done (x)\n\nRespond briefly.",
+     null
+    ]
+   ],
+   [
+    "getActiveWindow",
+    "explorer"
+   ],
+   [
+    "voice.startFollowUpWindow",
+    3000
+   ],
+   [
+    "telemetry",
+    {
+     "status": "idle"
+    }
+   ]
+  ],
+  "side": [
+   [
+    "catalog.recordLaunch",
+    "SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify"
+   ],
+   [
+    "facts.extract",
+    "open spotify and search for believer"
+   ],
+   [
+    "graph.addEpisode",
+    [
+     {
+      "summary": "Rocky did for Grace: open spotify and search for believer (spotify)",
+      "kind": "task",
+      "outcome": "ok",
+      "entities": [
+       "spotify"
+      ]
+     }
+    ]
+   ],
+   [
+    "graph.getEntityContext",
+    "open spotify and search for believer"
+   ],
+   [
+    "memory.retrieve",
+    "open spotify and search for believer"
+   ],
+   [
+    "memory.save",
+    {
+     "type": "workflow",
+     "content": "{\"request\":\"open spotify and search for believer\",\"plan\":[{\"tool\":\"open_resource\",\"input\":{\"query\":\"spotify\",\"resource\":{\"type\":\"desktop\",\"target\":\"SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify\",\"appId\":\"SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify\",\"displayName\":\"Spotify\",\"exe\":null,\"kind\":\"uwp\",\"confidence\":0.99,\"source\":\"catalog\",\"matchedBy\":\"exact name\",\"ambiguous\":false,\"alternatives\":[]},\"capabilities\":{\"canOpen\":true,\"canClick\":true,\"canType\":true,\"canScroll\":true,\"canControlMedia\":true,\"preferredInterface\":\"UIA\",\"isHybrid\":false}}},{\"tool\":\"desktopType\",\"input\":{\"query\":\"search\",\"text\":\"believer\",\"pressEnter\":true}}]}",
+     "confidence": 1
+    }
+   ],
+   [
+    "workflowCache.get",
+    [
+     "desktop_automation",
+     {
+      "app": "spotify"
+     },
+     null
+    ]
+   ],
+   [
+    "workflowCache.set",
+    [
+     "desktop_automation",
+     {
+      "app": "spotify"
+     },
+     [
+      "open_resource",
+      "desktopType"
+     ]
+    ]
+   ]
+  ]
+ },
+ "risky_plan_asks_first": {
+  "response": "Grace… Should Rocky click \"delete draft\"? Yes or no.",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": null,
+    "reason": "asked first",
+    "steps": [
+     "mouseClick"
+    ]
+   }
+  ],
+  "main": [
+   [
+    "getActiveWindow",
+    "explorer"
+   ],
+   [
+    "getUIElements",
+    {
+     "foregroundOnly": true,
+     "maxElements": 200
+    }
+   ],
+   [
+    "router.deterministic",
+    null
+   ],
+   [
+    "planner.context",
+    "clean up the old draft"
+   ],
+   [
+    "telemetry",
+    {
+     "status": "thinking",
+     "source": "L2_Planner"
+    }
+   ],
+   [
+    "planner.createPlan",
+    [
+     "desktop_automation",
+     {},
+     0,
+     1,
+     "PLANNER_CONTEXT",
+     0
+    ]
+   ],
+   [
+    "getActiveWindow",
+    "explorer"
+   ],
+   [
+    "voice.startFollowUpWindow",
+    3000
+   ],
+   [
+    "telemetry",
+    {
+     "status": "idle"
+    }
+   ]
+  ],
+  "side": [
+   [
+    "facts.extract",
+    "clean up the old draft"
+   ],
+   [
+    "graph.getEntityContext",
+    "clean up the old draft"
+   ],
+   [
+    "memory.retrieve",
+    "clean up the old draft"
+   ],
+   [
+    "workflowCache.get",
+    [
+     "desktop_automation",
+     {},
+     null
+    ]
+   ]
+  ]
+ },
+ "plan_refused_twice_gives_up": {
+  "response": "Grace, I'm not sure how to do that. Can you say it another way?",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": false,
+    "reason": "plan refused: the plan uses the web (browserOpen) but the request does not mention the web",
+    "steps": []
+   }
+  ],
+  "main": [
+   [
+    "getActiveWindow",
+    "explorer"
+   ],
+   [
+    "router.deterministic",
+    null
+   ],
+   [
+    "planner.context",
+    "open notepad"
+   ],
+   [
+    "telemetry",
+    {
+     "status": "thinking",
+     "source": "L2_Planner"
+    }
+   ],
+   [
+    "planner.createPlan",
+    [
+     "desktop_automation",
+     {},
+     0,
+     1,
+     "PLANNER_CONTEXT",
+     0
+    ]
+   ],
+   [
+    "planner.createPlan",
+    [
+     "desktop_automation",
+     {},
+     1,
+     1,
+     "PLANNER_CONTEXT",
+     0
+    ]
+   ],
+   [
+    "getActiveWindow",
+    "explorer"
+   ],
+   [
+    "voice.startFollowUpWindow",
+    3000
+   ],
+   [
+    "telemetry",
+    {
+     "status": "idle"
+    }
+   ]
+  ],
+  "side": [
+   [
+    "facts.extract",
+    "open notepad"
+   ],
+   [
+    "graph.getEntityContext",
+    "open notepad"
+   ],
+   [
+    "memory.retrieve",
+    "open notepad"
+   ],
+   [
+    "workflowCache.get",
+    [
+     "desktop_automation",
+     {},
+     null
+    ]
+   ]
+  ]
+ },
  "router_plan_open_app": {
   "response": "Grace… Spotify is open.",
+  "outcomes": [
+   {
+    "how": "router",
+    "ok": true,
+    "steps": [
+     "open_resource",
+     "waitForAppReady",
+     "focusWindow"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -802,6 +1566,15 @@
  },
  "l1_cache_hit": {
   "response": "Grace… Four.",
+  "outcomes": [
+   {
+    "how": "cache",
+    "ok": true,
+    "steps": [
+     "calculate"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -934,6 +1707,15 @@
  },
  "l1_cache_skipped_for_coordinate_plan_without_map": {
   "response": "Grace… All done. Amaze amaze amaze.",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": true,
+    "steps": [
+     "calculate"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -1082,6 +1864,19 @@
  },
  "planner_fills_placeholders_and_missing_inputs": {
   "response": "Grace… All done. Amaze amaze amaze.",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": true,
+    "steps": [
+     "open_resource",
+     "waitForAppReady",
+     "typeText",
+     "focusWindow",
+     "pressKey"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -1367,6 +2162,14 @@
  },
  "planner_returns_nothing": {
   "response": "Grace, I couldn't figure out the steps to do that. Can you rephrase?",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": false,
+    "reason": "the planner found no steps",
+    "steps": []
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -1445,6 +2248,14 @@
  },
  "planner_throws": {
   "response": "Grace, I couldn't figure out the steps to do that. Can you rephrase?",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": false,
+    "reason": "the planner found no steps",
+    "steps": []
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -1523,6 +2334,14 @@
  },
  "non_json_input_without_intent": {
   "response": "Grace, I couldn't figure out the steps to do that. Can you rephrase?",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": false,
+    "reason": "the planner found no steps",
+    "steps": []
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -1601,6 +2420,17 @@
  },
  "last_output_injection": {
   "response": "Grace… All done. Amaze amaze amaze.",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": true,
+    "steps": [
+     "calculate",
+     "typeText",
+     "typeText"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -1801,6 +2631,15 @@
  },
  "open_resource_installed_app_is_remembered": {
   "response": "Grace… All done. Amaze amaze amaze.",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": true,
+    "steps": [
+     "open_resource"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -1974,6 +2813,18 @@
  },
  "opening_an_app_does_not_run_vision_analysis": {
   "response": "Grace… All done. Amaze amaze amaze.",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": true,
+    "steps": [
+     "open_resource",
+     "waitForAppReady",
+     "focusWindow",
+     "mouseClick"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -2334,6 +3185,16 @@
  },
  "open_resource_unknown_asks_user": {
   "response": "Grace, I'm not sure what \"zzzqqq\" is. Is it a desktop app or a website?",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": false,
+    "reason": "Unknown resource: zzzqqq",
+    "steps": [
+     "open_resource"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -2409,6 +3270,16 @@
  },
  "open_resource_ambiguous_asks_which": {
   "response": "Grace, Rocky found Python 3.12 (64-bit) and Python 3.11 (64-bit). Which one? Rocky see.",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": false,
+    "reason": "Ambiguous app: python",
+    "steps": [
+     "open_resource"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -2484,6 +3355,15 @@
  },
  "open_resource_web_service": {
   "response": "Grace… All done. Amaze amaze amaze.",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": true,
+    "steps": [
+     "open_resource"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -2638,6 +3518,15 @@
  },
  "analyze_ui_gets_current_window": {
   "response": "Grace… All done. Amaze amaze amaze.",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": true,
+    "steps": [
+     "analyze_ui"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -2797,6 +3686,22 @@
   "response": [
    "Grace… All done. Amaze amaze amaze.",
    "Grace… All done. Amaze amaze amaze."
+  ],
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": true,
+    "steps": [
+     "calculate"
+    ]
+   },
+   {
+    "how": "model",
+    "ok": true,
+    "steps": [
+     "calculate"
+    ]
+   }
   ],
   "main": [
    [
@@ -3086,6 +3991,7 @@
    "Grace… All done. Amaze amaze amaze.",
    "Grace… All done. Amaze amaze amaze."
   ],
+  "outcomes": [],
   "main": [
    [
     "getActiveWindow",
@@ -3371,6 +4277,15 @@
  },
  "background_run_is_not_remembered": {
   "response": "Grace… All done. Amaze amaze amaze.",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": true,
+    "steps": [
+     "calculate"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -3491,6 +4406,13 @@
  },
  "facts_episodes_aliases_pipeline": {
   "response": "Grace… Nice work.",
+  "outcomes": [
+   {
+    "how": "chat",
+    "ok": true,
+    "steps": []
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -3609,6 +4531,15 @@
  },
  "click_verified_changed": {
   "response": "Grace… All done. Amaze amaze amaze.",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": true,
+    "steps": [
+     "mouseClick"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -3838,6 +4769,15 @@
  },
  "click_verdict_unknown_trusts_tool": {
   "response": "Grace… All done. Amaze amaze amaze.",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": true,
+    "steps": [
+     "mouseClick"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -4067,6 +5007,15 @@
  },
  "click_unchanged_then_ocr_recovery": {
   "response": "Grace… All done. Amaze amaze amaze.",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": true,
+    "steps": [
+     "mouseClick"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -4405,6 +5354,15 @@
  },
  "desktop_click_is_verified": {
   "response": "Grace… All done. Amaze amaze amaze.",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": true,
+    "steps": [
+     "mouseClick"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -4634,6 +5592,15 @@
  },
  "desktop_click_unchanged_recovers": {
   "response": "Grace… All done. Amaze amaze amaze.",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": true,
+    "steps": [
+     "mouseClick"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -4972,6 +5939,15 @@
  },
  "click_unchanged_keyboard_fallback": {
   "response": "Grace… All done. Amaze amaze amaze.",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": true,
+    "steps": [
+     "pressKey"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -5247,6 +6223,15 @@
  },
  "click_unchanged_vision_fallback": {
   "response": "Grace… All done. Amaze amaze amaze.",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": true,
+    "steps": [
+     "mouseClick"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -5594,6 +6579,16 @@
  },
  "click_everything_fails": {
   "response": "Grace… I couldn't find \"mystery icon\" on screen to click it.",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": false,
+    "reason": "UI unchanged after click.",
+    "steps": [
+     "mouseClick"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -5796,6 +6791,16 @@
  },
  "click_tool_itself_fails": {
   "response": "Grace… I couldn't find \"Send button\" on screen to click it.",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": false,
+    "reason": "mouse error",
+    "steps": [
+     "mouseClick"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -6099,6 +7104,15 @@
  },
  "hallucinated_tool_replans": {
   "response": "Grace… All done. Amaze amaze amaze.",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": true,
+    "steps": [
+     "calculate"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -6246,6 +7260,14 @@
  },
  "forbidden_tool_exhausts_retries": {
   "response": "Grace, I'm not sure how to do that. Can you say it another way?",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": false,
+    "reason": "plan refused: the plan uses the web (webSearch) but the request does not mention the web",
+    "steps": []
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -6279,6 +7301,17 @@
      "calc",
      {},
      0,
+     1,
+     "PLANNER_CONTEXT",
+     0
+    ]
+   ],
+   [
+    "planner.createPlan",
+    [
+     "calc",
+     {},
+     1,
      1,
      "PLANNER_CONTEXT",
      0
@@ -6324,6 +7357,15 @@
  },
  "plain_failure_retries_then_succeeds": {
   "response": "Grace… All done. Amaze amaze amaze.",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": true,
+    "steps": [
+     "calculate"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -6542,6 +7584,16 @@
  },
  "plain_failure_never_succeeds": {
   "response": "Grace… I ran into a wall on that one. Can you tell me what you see on screen? Rocky see.",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": false,
+    "reason": "broken",
+    "steps": [
+     "calculate"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -6728,6 +7780,15 @@
  },
  "app_not_in_front_recovers_via_activation": {
   "response": "Grace… All done. Amaze amaze amaze.",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": true,
+    "steps": [
+     "waitForAppReady"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -6924,6 +7985,16 @@
  },
  "app_never_in_front": {
   "response": "Grace… I ran into a wall on that one. Can you tell me what you see on screen? Rocky see.",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": false,
+    "reason": "focusWindow did not leave notepad active.",
+    "steps": [
+     "focusWindow"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -7141,6 +8212,14 @@
  },
  "step_limit_reached": {
   "response": "Grace, I'm not sure how to do that. Can you say it another way?",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": false,
+    "reason": "plan refused: 70 steps is far more than this request needs",
+    "steps": []
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -7174,6 +8253,17 @@
      "long",
      {},
      0,
+     1,
+     "PLANNER_CONTEXT",
+     0
+    ]
+   ],
+   [
+    "planner.createPlan",
+    [
+     "long",
+     {},
+     1,
      1,
      "PLANNER_CONTEXT",
      0
@@ -7219,6 +8309,7 @@
  },
  "aborted_before_start": {
   "response": "Grace… Stopped. What's next?",
+  "outcomes": [],
   "main": [
    [
     "getActiveWindow",
@@ -7256,6 +8347,17 @@
  },
  "aborted_during_tool": {
   "error": "AbortError: AbortError: This operation was aborted",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": null,
+    "reason": "stopped",
+    "steps": [
+     "calculate",
+     "calculate"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -7341,6 +8443,17 @@
  },
  "kill_switch_event_ends_run": {
   "response": "Grace… Execution was physically interrupted.",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": null,
+    "reason": "stopped",
+    "steps": [
+     "calculate",
+     "calculate"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -7510,6 +8623,7 @@
    "Grace… All done. Amaze amaze amaze.",
    "Grace… All done."
   ],
+  "outcomes": [],
   "main": [
    [
     "getActiveWindow",
@@ -7946,6 +9060,7 @@
  },
  "background_task_queued_while_busy": {
   "response": "Grace… All done. Amaze amaze amaze.",
+  "outcomes": [],
   "main": [
    [
     "getActiveWindow",
@@ -8103,6 +9218,17 @@
  },
  "l1_cache_plan_is_sanitised": {
   "response": "Grace… All done. Amaze amaze amaze.",
+  "outcomes": [
+   {
+    "how": "cache",
+    "ok": true,
+    "steps": [
+     "open_resource",
+     "typeText",
+     "waitForAppReady"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -8319,6 +9445,15 @@
  },
  "ui_map_click_success_records_success": {
   "response": "Grace… All done. Amaze amaze amaze.",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": true,
+    "steps": [
+     "mouseClick"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -8540,6 +9675,16 @@
  },
  "ui_map_click_unchanged_records_failure": {
   "response": "Grace… I couldn't find \"Send button\" on screen to click it.",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": false,
+    "reason": "UI unchanged after click.",
+    "steps": [
+     "mouseClick"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -8749,6 +9894,16 @@
  },
  "ui_map_click_tool_error_records_failure": {
   "response": "Grace… I couldn't find \"Send button\" on screen to click it.",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": false,
+    "reason": "mouse error",
+    "steps": [
+     "mouseClick"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -8947,6 +10102,15 @@
  },
  "recover_ocr_tool_throws_then_keyboard": {
   "response": "Grace… All done. Amaze amaze amaze.",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": true,
+    "steps": [
+     "pressKey"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -9222,6 +10386,16 @@
  },
  "recover_replan_returns_no_steps": {
   "response": "Grace… My plan used a tool that doesn't exist (teleport). Could you say it another way?",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": false,
+    "reason": "Not retried: SECURITY: Tool \"teleport\" is forbidden in automation domain.",
+    "steps": [
+     "teleport"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -9319,6 +10493,17 @@
  },
  "abort_lands_between_execute_and_validate": {
   "response": "Grace… Stopped.",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": null,
+    "reason": "stopped",
+    "steps": [
+     "calculate",
+     "calculate"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -9447,6 +10632,15 @@
  },
  "fast_path_ignores_words_inside_entities": {
   "response": "Grace… All done. Amaze amaze amaze.",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": true,
+    "steps": [
+     "calculate"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -9601,6 +10795,15 @@
  },
  "click_target_comes_from_her_words": {
   "response": "Grace… All done. Amaze amaze amaze.",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": true,
+    "steps": [
+     "mouseClick"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -9829,6 +11032,15 @@
  },
  "calculate_expression_comes_from_her_words": {
   "response": "Grace… All done. Amaze amaze amaze.",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": true,
+    "steps": [
+     "calculate"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -9975,6 +11187,16 @@
  },
  "plain_text_request_is_planned_not_crashed": {
   "response": "Grace… All done. Amaze amaze amaze.",
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": true,
+    "steps": [
+     "open_resource",
+     "typeText"
+    ]
+   }
+  ],
   "main": [
    [
     "getActiveWindow",
@@ -10168,6 +11390,22 @@
   "response": [
    "Grace… All done. Amaze amaze amaze.",
    "Grace… All done. Amaze amaze amaze."
+  ],
+  "outcomes": [
+   {
+    "how": "model",
+    "ok": true,
+    "steps": [
+     "typeText"
+    ]
+   },
+   {
+    "how": "model",
+    "ok": true,
+    "steps": [
+     "typeText"
+    ]
+   }
   ],
   "main": [
    [

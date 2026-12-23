@@ -81,15 +81,21 @@ const HOPELESS = [
   [/Invalid tool hallucinated: (\S+)/, (m) => `My plan used a tool that doesn't exist (${m[1]}). Could you say it another way?`],
   [/Vision provider is not available/, () => "I can't look at the screen right now (my vision model isn't available)."],
   [/is not a web address Rocky can open/, () => "That isn't a web address I can open."],
+  // "Switch to notepad" when it is not open: trying again will not open it. (After Rocky opened the app
+  // himself a retry does make sense: its window may still be on the way.)
+  [/Rocky cannot see a window for "(.+)"\. Is it open\?/, (m, loop, ctx) => (ctx.plan.some((s) => s.tool === 'open_resource') ? null : `${m[1]} isn't open. Say "open ${m[1]}" and Rocky starts it.`)],
+  [/Rocky doesn't know the key "(.+)"/, (m) => `I don't know the key "${m[1]}".`],
+  [/(?:only Rocky himself|no window) is in front|can't tell which window is in front/, () => "I don't know which window you mean, so I closed nothing."],
   [/Tool not found: (\S+)/, (m) => `I don't have a tool called ${m[1]}.`],
 ];
 async function stopWhenHopeless(loop, ctx, { lastError }) {
   for (const [re, say] of HOPELESS) {
     const m = String(lastError || '').match(re);
-    if (!m) continue;
+    const reply = m && say(m, loop, ctx);
+    if (!reply) continue;
     console.log(`[AgentLoop] Recovery: not retrying, this cannot succeed on a retry (${lastError}).`);
     ctx.history.push({ action: 'fail', error: `Not retried: ${lastError}` });
-    ctx.directResponse = say(m, loop);
+    ctx.directResponse = reply;
     ctx.state = STATE.COMPLETE;
     return true;
   }

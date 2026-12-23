@@ -51,9 +51,12 @@ Rocky's orchestrator is a **5-state finite machine** (`PLAN → EXECUTE → VALI
 
 | Module | Job |
 |---|---|
-| `fastPath.js` | Rule-based commands (volume, screenshot, close window, media keys, move avatar, hand code tasks to a worker) |
+| `../directCommands.js` | Everyday sentences with fixed steps ("open notepad and type hello", "press control s"): no AI at all |
+| `fastPath.js` | Instant commands (volume, screenshot, close window, media keys, move avatar, hand code tasks to a worker) |
 | `context.js` | The per-run context; reads the interpreter's intent (or builds one from plain text) |
 | `memoryHooks.js` | Passive facts → graph / vector memory; shared-memory episodes |
+| `checkedPlan.js`, `planCheck.js` | The AI's plan must do what Grace asked; if not, it is asked once more with the reason, then refused |
+| `riskCheck.js` | An AI plan that would pay, delete, upload, type in a terminal, or send/close unasked waits for her "yes" |
 | `planSanitizer.js` | Fills placeholders and missing inputs in a plan (app, text to type, expression) |
 | `states/plan.js` | Conversation, research, or automation: router → cached plan → LLM planner |
 | `states/execute.js` | Tool whitelist, `$LAST_OUTPUT`, `open_resource`, click preparation and verification |
@@ -63,7 +66,7 @@ Rocky's orchestrator is a **5-state finite machine** (`PLAN → EXECUTE → VALI
 
 Collaborators: **`ClickResolver`** (UIA tree → vision → sub-pixel refinement), **`UIMapCoordinator`** (live window snapshots and cached UI maps) and **`planUtils`** (stateless helpers; `userTextOf` returns what Grace said, never the interpreter's JSON).
 
-**Safety net for changes to the loop:** `node _tests/agentloop.mjs` runs the *real* loop against scripted tools, planner and model (native / OS-bound modules are swapped for stand-ins by a module loader hook in `_tests/harness`) and compares every call it makes with 60 recorded traces in `_tests/golden/`. A deliberate behaviour change shows up as a golden diff: re-record with `UPDATE_GOLDEN=1`, review with `node _tests/harness/diffGoldens.mjs old.json new.json`.
+**Safety net for changes to the loop:** `node _tests/agentloop.mjs` runs the *real* loop against scripted tools, planner and model (native / OS-bound modules are swapped for stand-ins by a module loader hook in `_tests/harness`) and compares every call it makes with 69 recorded traces in `_tests/golden/`. A deliberate behaviour change shows up as a golden diff: re-record with `UPDATE_GOLDEN=1`, review with `node _tests/harness/diffGoldens.mjs old.json new.json`.
 
 ### Phase 3: Hybrid Vision Perception
 Rocky does not click blindly. The `locateUIElement` tool implements a **two-tier hybrid approach**:
@@ -227,7 +230,7 @@ The email tool (`sendEmailDirect`, sent mail with no confirmation) and `openChro
 - **Dead code removed:** 24 unused files (old fact store, reflection engine, window tracker, empty animation files, old verify scripts and more).
 - **Tooling:** ESLint now checks the whole repo; GitHub Actions CI runs lint, build and `npm test` on every push.
 - **Developer comfort:** `npm run dev` closes a leftover Rocky dev server on port 5173 first (never other programs), and DevTools open only with `ROCKY_DEVTOOLS=1`.
-- **Planner model:** `ROCKY_PLANNER_MODEL` picks a separate planning model; compare candidates with `node scripts/bench_planner.mjs gemma3:4b qwen3.5:4b`.
+- **Planner model:** `ROCKY_PLANNER_MODEL` picks a separate planning model; compare candidates with `node scripts/bench_planner.mjs --model-only gemma3:4b qwen3.5:4b`.
 
 ---
 
@@ -236,8 +239,9 @@ The email tool (`sendEmailDirect`, sent mail with no confirmation) and `openChro
 - **Models:** `ollama pull gemma3:4b` and `ollama pull nomic-embed-text`. Use another model by setting `ROCKY_BRAIN_MODEL` (or only for planning, `ROCKY_PLANNER_MODEL`).
 - **Switches:** `ROCKY_INITIATIVE=1` turns on the background initiative engine (off by default); `ROCKY_DEVTOOLS=1` opens DevTools with `npm run dev`.
 - **Install with `npm run setup`, not `npm install`.** It runs `npm install --ignore-scripts`, then `npm rebuild sharp` (sharp downloads files the speech library needs), then `npm run native` (checks better-sqlite3 loads inside Electron). Why: better-sqlite3 13 ships a prebuilt Node-API file that works in Node and Electron alike, but when npm installs from the lockfile it misses the package's `gypfile: false` and tries to compile it, which needs Visual Studio on Windows (npm 10 and 12 both do this). If you have the Visual Studio C++ build tools, plain `npm install` also works. CI installs the same way.
+- **Does it really work?** Rocky records each command, how he handled it and whether it worked in `data/command_log.jsonl`, on this computer only (`ROCKY_COMMAND_LOG=0` turns it off). `npm run stats` shows the success rate, the speed and what failed most. Saying "that didn't work" marks the last command as wrong.
 - **Health check:** `npm run doctor` checks Node, the compiled libraries inside Electron (SQLite and the speech library), Ollama and its models, Whisper, Piper, Chrome and the Windows worker, with a fix for each problem.
-- **Tests:** `npm test` runs every test file inside Electron's runtime (the same one the app uses; `ROCKY_TEST_RUNTIME=node` for plain Node) and prints one summary (see `TESTING.md` for the full laptop checklist). Individually: `node _tests/<name>.mjs` for any of the 27 test files in `_tests/` (some tests need Windows or `npm run setup`; `PWSH=/path/to/pwsh` also runs the real worker script under PowerShell 7). CI runs lint, `vite build` and `npm test` on every push (`.github/workflows/ci.yml`).
+- **Tests:** `npm test` runs every test file inside Electron's runtime (the same one the app uses; `ROCKY_TEST_RUNTIME=node` for plain Node) and prints one summary (see `TESTING.md` for the full laptop checklist). Individually: `node _tests/<name>.mjs` for any of the 28 test files in `_tests/` (some tests need Windows or `npm run setup`; `PWSH=/path/to/pwsh` also runs the real worker script under PowerShell 7). CI runs lint, `vite build` and `npm test` on every push (`.github/workflows/ci.yml`).
 
 Large binaries and per-machine data are **not** stored in git:
 

@@ -87,6 +87,15 @@ export default class WorkflowCache {
       console.log(`[WorkflowCache] Invalidated cache for goal: ${goal}`);
     }
   }
+
+  /** Drop every saved plan for this sentence, whatever goal it was filed under (she said it went wrong). */
+  forget(request) {
+    const said = this.generateKey('', {}, request).slice('v2::::{}'.length);
+    const keys = Object.keys(this.cache).filter((k) => k.endsWith(said));
+    for (const k of keys) delete this.cache[k];
+    if (keys.length) this.save();
+    return keys.length;
+  }
 }
 
 export const workflowCache = new WorkflowCache();

@@ -38,7 +38,7 @@ npm test
 
 The first line should say `Running tests with Electron ...`: the tests now run in the same runtime as the app.
 
-**Expected:** `27 of 27 test files passed.` On Windows nothing should be skipped:
+**Expected:** `28 of 28 test files passed.` On Windows nothing should be skipped:
 - `fastpath.mjs` checks the movement phrases, including what Whisper made of "move to center" on the laptop.
 - `smoke.mjs` should say **41 passed, 0 failed** (in the cloud 38 pass and 3 are skipped because they need Windows).
 - `devport.mjs` should pass: it starts a real Vite on port 5199 and checks Rocky can find and close it with the Windows lookup (this part has only been tested on Linux so far).
@@ -64,13 +64,13 @@ node scripts/calibrate_router.mjs
 
 It prints distances and a suggested `ROCKY_ROUTER_MAX_DISTANCE`. Send the whole output and Claude will set the value.
 
-**3b2. Planner model comparison.** Ollama must be running; pull the second model first (`ollama pull qwen3.5:4b`). Takes a few minutes.
+**3b2. Planning score.** Ollama must be running. Takes a minute or two.
 
 ```powershell
-node scripts/bench_planner.mjs gemma3:4b qwen3.5:4b
+node scripts/bench_planner.mjs gemma3:4b
 ```
 
-It runs 20 commands through the planner with each model and prints a score and the time per plan. Send the whole output; the better model can then be set with `ROCKY_PLANNER_MODEL`.
+It plans 30 commands the way Rocky does (fixed rules first, then the model) and prints PASS or FAIL for each; nothing is executed. Send the whole output. To compare models, add `--model-only` and more model names; the better one can be set with `ROCKY_PLANNER_MODEL`.
 
 **3c. Apps Rocky can see.**
 
@@ -104,7 +104,12 @@ Tick these off. Say "Rocky" first each time.
 **Apps and clicks**
 - [ ] "Open notepad": Notepad opens and comes to the front
 - [ ] "Take a note": Notepad opens quickly. The log shows `[SemanticRouter] Fast path`, or `No fast path` until Step 3b is tuned
-- [ ] "Close notepad": it closes. The log must NOT show a fast-path launch
+- [ ] "Open notepad and type hello": both happen, and quickly. The log shows `[Brain] No AI needed: open_and_type`
+- [ ] "Press control A", then "copy that": the text is selected and copied (no `^a` typed into the note)
+- [ ] "Switch to chrome", then "switch to notepad": the right window comes to the front
+- [ ] "Close notepad": it closes (Notepad may ask about saving first). With only the desktop in front, "close this window" must close nothing
+- [ ] "Open spotify and search for believer": Spotify opens and shows the results
+- [ ] "Set the volume to 30", "turn it up", "mute"
 - [ ] With Notepad open: "click File": the File menu opens
 
 **Moving Rocky**
@@ -118,7 +123,7 @@ Tick these off. Say "Rocky" first each time.
 **Browser**
 - [ ] "Open youtube.com": a Chrome window opens (Rocky's own; sign in there once if you like and he remembers it)
 - [ ] "Search youtube for lo-fi music", then "play the first video"
-- [ ] "Pause the video", "skip forward 30 seconds", "set the volume to 30 percent"
+- [ ] "Pause the video", "skip forward 30 seconds"
 - [ ] Open another tab yourself, then say "pause the video": he finds the YouTube tab
 - [ ] "List my tabs"
 - [ ] Close Rocky's Chrome window, then "open google.com": he opens it again
@@ -131,6 +136,11 @@ Tick these off. Say "Rocky" first each time.
 
 **Port check**
 - [ ] Close the terminal running `npm run dev` with the window's X (not Ctrl+C), open a new one and run `npm run dev` again: you see the `[dev] Closed …` line, or nothing at all if the old one had already exited, and Rocky starts
+
+**Asking first, and keeping score**
+- [ ] Ask for something that needs a delete or a payment button, without doing it: Rocky asks "Should Rocky …? Yes or no." Say "Rocky, no": nothing happens
+- [ ] After any command that went wrong, say "Rocky, that didn't work": he says he wrote it down
+- [ ] Use Rocky for a few days, then run `npm run stats` and send the output. It shows how many commands really worked and how fast (goal: 90% within 3 seconds)
 
 **Memory and personality**
 - [ ] "My brother's name is …", then later "what's my brother's name?"

@@ -1,5 +1,5 @@
 import * as lancedb from '@lancedb/lancedb';
-import { installedAppLaunchPlan, plainText } from '../../resolver/appLaunchPlan.js';
+import { directClickPlan, installedAppLaunchPlan, plainText } from '../../resolver/appLaunchPlan.js';
 import { ctxText } from './planUtils.js';
 import path from 'path';
 import crypto from 'crypto';
@@ -190,13 +190,10 @@ export class SemanticRouter {
     const launch = installedAppLaunchPlan(spoken);
     if (launch) return launch;
 
-    // "click File", "press the Save button": the foreground app's control, found and clicked by the
-    // normal click path (UI Automation, then OCR, with the click checked afterwards). No planning:
-    // the small model once turned "click File" into a Google search.
-    const click = spoken.match(/^(?:please\s+)?(?:click|press|tap|hit)\s+(?:on\s+)?(?:the\s+)?(.+?)(?:\s+(?:button|menu|tab|link|icon|option))?$/);
-    if (click && !/\b(and|then)\b/.test(click[1]) && click[1].split(/\s+/).length <= 4) {
-      console.log(`[SemanticRouter] Direct click: "${click[1]}"`);
-      return [{ tool: 'mouseClick', input: { label: click[1] } }];
+    const click = directClickPlan(spoken);
+    if (click) {
+      console.log(`[SemanticRouter] Direct click: "${click[0].input.label}"`);
+      return click;
     }
 
     // Single-word app names.

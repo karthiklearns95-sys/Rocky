@@ -48,11 +48,16 @@ export function handleExtractedFacts(res, loop) {
 export function rememberEpisode(ctx, outcome) {
   try {
     const goal = ctx.intentData?.goal;
-    if (!goal || ctx.options?.isBackground || ctx.intentData?.domain === 'conversation') return;
+    // Every command of hers runs with isBackground (the supervisor does not wait for it), so checking
+    // only that skipped them all: no shared memories of tasks, and the mood never changed.
+    if (!goal || (ctx.options?.isBackground && !ctx.options?.fromUser) || ctx.intentData?.domain === 'conversation') return;
     eventBus.emit('TASK_RESULT', { ok: outcome === 'ok', goal });
+    if (ctx.direct) return;   // "scroll down", "open notepad": good for his mood, not worth a memory
     const things = Object.values(ctx.intentData.entities || {})
       .filter(v => typeof v === 'string' && v.trim()).slice(0, 3);
-    const what = `${String(goal).replace(/_/g, ' ')}${things.length ? ` (${things.join(', ')})` : ''}`;
+    // "desktop automation" says nothing when recalled later; her own words do.
+    const label = goal === 'desktop_automation' ? ctx.userText : String(goal).replace(/_/g, ' ');
+    const what = `${label}${things.length ? ` (${things.join(', ')})` : ''}`;
     graphManager.addEpisode({
       summary: outcome === 'ok' ? `Rocky did for Grace: ${what}` : `Rocky tried to ${what} but it did not work`,
       kind: 'task', outcome, entities: things,

@@ -192,7 +192,7 @@ export class UIMapCoordinator {
    * cache the UI map for the newly opened application.
    */
   async maybeResolveUIMapAfterStep(ctx, currentStep, result) {
-    if (!result?.success) return;
+    if (!result?.success || ctx.direct) return;   // fixed-rule commands never need the (slow) look at the app
     if (!['open_resource', 'waitForAppReady', 'focusWindow'].includes(currentStep.tool)) return;
     if (ctx.uiMap && ctx.uiMapSource === 'cache') return;
     if (this.shouldDeferUIDiscovery(ctx, currentStep)) return;

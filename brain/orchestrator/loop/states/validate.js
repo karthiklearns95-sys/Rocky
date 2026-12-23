@@ -26,7 +26,8 @@ export async function handleValidateState(loop, ctx) {
       // Entire plan executed successfully! Remember it for next time, but only a clean run: a plan
       // that needed recovery (or was rescued by retries) is not a plan worth replaying.
       const clean = !ctx.history.some((h) => h.action === 'fail');
-      if (clean) {
+      ctx.finishedPlan = true;
+      if (clean && !ctx.direct) {   // a fixed rule gives the same steps every time: nothing to remember
         // 1. Cache in L1 (exact request)
         workflowCache.set(ctx.intentData.goal, ctx.intentData.entities, ctx.plan, ctx.userText);
         // 2. Save in L2 (semantic RAG), with the request it answered
@@ -40,7 +41,7 @@ export async function handleValidateState(loop, ctx) {
     }
   } else {
     // 🧠 9. FAILURE-AWARE MEMORY (Reduce confidence if retrieved workflow fails)
-    loop.userMemory.adjustConfidence(JSON.stringify(ctx.plan), -0.2);
+    if (!ctx.direct) loop.userMemory.adjustConfidence(JSON.stringify(ctx.plan), -0.2);
     ctx.state = STATE.RECOVER;
   }
 }

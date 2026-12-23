@@ -53,13 +53,23 @@ export default class ConversationalSupervisor {
 
       if (route === 'conversation') {
         await this._handleConversation(text, extra);
+        extra.done?.({ how: 'chat' });
       } else {
-        await this._handleExecution(text, semanticIntent);
+        await this._handleExecution(text, semanticIntent, { done: extra.done });
       }
     } catch (err) {
+      extra.done?.({ ok: false, reason: err.message });
       console.error('[ConversationalSupervisor] Unhandled error:', err);
       eventBus.emit('RESPONSE_READY', "Grace, Rocky had a small wobble. Rocky is okay. Try again?");
     }
+  }
+
+  /**
+   * Run a command that needed no interpreting: an instant command (volume, screenshot...) or one whose
+   * steps came from the fixed rules (`direct`, see directCommands.js).
+   */
+  runCommand(text, { direct = null, done } = {}) {
+    return this._handleExecution(text, null, { direct, done });
   }
 
   // ─── Private helpers ────────────────────────────────────────────────────────
@@ -123,7 +133,7 @@ export default class ConversationalSupervisor {
    * Responds immediately with an acknowledgement, then runs the loop in the
    * background so Rocky stays responsive.
    */
-  async _handleExecution(text, semanticIntent) {
+  async _handleExecution(text, semanticIntent, { direct = null, done = () => {} } = {}) {
     const targetInput = semanticIntent ? JSON.stringify(semanticIntent) : text;
 
     console.log('[ConversationalSupervisor] Delegating actionable intent to AgentLoop...');
@@ -134,11 +144,12 @@ export default class ConversationalSupervisor {
     // Run AgentLoop in the background (non-blocking).
     setImmediate(async () => {
       try {
-        const result = await this.agentLoop.run(targetInput, { isBackground: true });
+        const result = await this.agentLoop.run(targetInput, { isBackground: true, fromUser: true, direct, onOutcome: done });
         if (result) {
           eventBus.emit('RESPONSE_READY', result);
         }
       } catch (err) {
+        done({ ok: false, reason: err.message });
         console.error('[ConversationalSupervisor] AgentLoop execution error:', err);
         eventBus.emit('RESPONSE_READY', "Rocky hit an execution error. Rocky is sorry.");
       }

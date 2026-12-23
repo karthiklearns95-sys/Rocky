@@ -98,12 +98,13 @@ export async function runScenario(def) {
 
   const loop = new AgentLoop(planner, toolManager, aiProvider, {});
   let outcome;
+  const outcomes = [];   // what the command log would record
   try {
     const inputs = def.inputs || [def.input];
     const responses = [];
     for (const input of inputs) {
       if (def.drive) responses.push(await def.drive(loop, h, input));
-      else responses.push(await loop.run(input, { ...(def.options || {}), signal: def.useSignal ? h.signal : undefined }));
+      else responses.push(await loop.run(input, { ...(def.options || {}), onOutcome: (o) => outcomes.push(clean(o)), signal: def.useSignal ? h.signal : undefined }));
     }
     outcome = { response: inputs.length === 1 ? responses[0] : responses };
   } catch (err) {
@@ -116,12 +117,13 @@ export async function runScenario(def) {
   globalThis.setTimeout = realSetTimeout;
   Math.random = realRandom;
   globalThis.__T = undefined;
-  return { ...outcome, main, side: side.map((s) => JSON.stringify(s)).sort().map((s) => JSON.parse(s)) };
+  return { ...outcome, outcomes, main, side: side.map((s) => JSON.stringify(s)).sort().map((s) => JSON.parse(s)) };
 }
 
 export function compareTraces(name, actual, golden) {
   assert.deepEqual(actual.response, golden.response, `${name}: response`);
   assert.deepEqual(actual.error, golden.error, `${name}: error`);
+  assert.deepEqual(actual.outcomes, golden.outcomes, `${name}: recorded outcome`);
   assert.deepEqual(actual.main, golden.main, `${name}: main call sequence`);
   assert.deepEqual(actual.side, golden.side, `${name}: side effects`);
 }

@@ -16,6 +16,7 @@ export const scenarios = [
   { name: 'fast_move_command', input: 'move to top left' },
   { name: 'fast_media_next', input: 'next', tools: () => ({ pressKey: () => ok('media') }) },
   { name: 'fast_goal_from_json', input: JSON.stringify({ goal: 'volume_down' }), tools: () => ({ systemControl: () => ok('down') }) },
+  { name: 'fast_close_window_refused_says_so', input: 'close this window', tools: () => ({ pressKey: () => fail('no window is in front, only the desktop.') }) },
   { name: 'fast_chained_command_skips_fast_path', input: 'volume up and then mute', script: { } },
   { name: 'fast_delegate_code_task', input: 'write a python script that prints hello', options: {} },
 
@@ -35,7 +36,40 @@ export const scenarios = [
     tools: () => ({ webSearch: () => fail('offline') }), replies: ['I cannot check, Grace.'],
   },
 
+  // ───────────── fixed rules (directCommands.js): no planner, no model, nothing saved ─────────────
+  {
+    name: 'direct_open_and_type', input: 'open notepad and type hello',
+    options: { isBackground: true, fromUser: true, direct: { kind: 'open_and_type', say: 'Notepad is open, and Rocky typed it.', steps: [
+      { tool: 'open_resource', input: { query: 'Notepad' } }, { tool: 'waitForAppReady', input: { appName: 'Notepad' } },
+      { tool: 'focusWindow', input: { appName: 'Notepad' } }, { tool: 'typeText', input: { text: 'hello' } }] } },
+    script: { windows: (i) => (i < 2 ? explorer : WIN('notepad', 'Untitled - Notepad')) },
+    tools: () => ({ open_resource: () => ok('x'), waitForAppReady: () => ok('x'), focusWindow: () => ok('x'), typeText: () => ok('typed') }),
+  },
+  {
+    name: 'direct_focus_app_that_is_not_open', input: 'switch to notepad',
+    options: { isBackground: true, fromUser: true, direct: { kind: 'focus_app', say: 'Notepad is in front.', steps: [{ tool: 'focusWindow', input: { appName: 'Notepad' } }] } },
+    tools: () => ({ focusWindow: () => fail('Rocky cannot see a window for "Notepad". Is it open?') }),
+  },
+
   // ───────────── planning ─────────────
+  {
+    name: 'refused_plan_is_asked_again_with_the_reason', input: intent('desktop_automation', { app: 'spotify' }, 'automation', 'open spotify and search for believer'),
+    planResponses: [
+      { steps: [{ tool: 'typeText', input: { text: 'believer' } }] },
+      { steps: [{ tool: 'open_resource', input: { query: 'spotify' } }, { tool: 'desktopType', input: { query: 'search', text: 'believer', pressEnter: true } }] },
+    ],
+    tools: () => ({ open_resource: () => ok('x'), desktopType: () => ok('x'), typeText: () => ok('x') }),
+  },
+  {
+    name: 'risky_plan_asks_first', input: intent('desktop_automation', {}, 'automation', 'clean up the old draft'),
+    planResponses: [{ steps: [{ tool: 'desktopClick', input: { query: 'Delete draft' } }] }],
+    tools: () => ({ mouseClick: () => ok('clicked') }),
+  },
+  {
+    name: 'plan_refused_twice_gives_up', input: intent('desktop_automation', {}, 'automation', 'open notepad'),
+    planResponses: [{ steps: [{ tool: 'browserOpen', input: { url: 'google.com' } }] }, { steps: [{ tool: 'browserOpen', input: { url: 'google.com' } }] }],
+    tools: () => ({ browserOpen: () => ok('x') }),
+  },
   {
     name: 'router_plan_open_app', input: intent('open_app', { app: 'spotify' }, 'automation', 'open spotify'),
     script: {

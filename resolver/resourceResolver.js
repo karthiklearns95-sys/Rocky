@@ -123,6 +123,9 @@ const WEB_SERVICES = {
   mdn:          'https://developer.mozilla.org',
 };
 
+/** "youtube", "google drive", "Gmail": a web service Rocky knows the address of. */
+export const isKnownWebService = (name) => Object.hasOwn(WEB_SERVICES, String(name || '').toLowerCase().trim());
+
 // ── In-memory resolution cache ───────────────────────────────────────────────
 
 const _cache = new Map(); // key → { result, expiresAt }

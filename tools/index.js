@@ -32,15 +32,21 @@ toolManager.registerTool('waitForAppReady', waitForAppReady);
 toolManager.registerTool('openFolder', openFolder);
 toolManager.registerTool('systemControl', async (args) => {
   // Simple system control logic remains here for now
-  const action = String(args.action || '');
+  const action = String(args.action || '').toLowerCase();
   let cmd = '';
-  if (action.includes('up')) cmd = `powershell -NoProfile -NonInteractive -Command "$w = New-Object -ComObject WScript.Shell; for($i=0;$i-lt 5;$i++){$w.SendKeys([char]175)}"`;
+  // "volume 30": Windows moves the volume 2 % per key press, so all the way down, then up to the level.
+  const level = action.match(/\b(\d{1,3})\b/);
+  if (level) cmd = `powershell -NoProfile -NonInteractive -Command "$w = New-Object -ComObject WScript.Shell; for($i=0;$i-lt 50;$i++){$w.SendKeys([char]174)}; for($i=0;$i-lt ${Math.round(Math.min(100, Number(level[1])) / 2)};$i++){$w.SendKeys([char]175)}"`;
+  else if (action.includes('up')) cmd = `powershell -NoProfile -NonInteractive -Command "$w = New-Object -ComObject WScript.Shell; for($i=0;$i-lt 5;$i++){$w.SendKeys([char]175)}"`;
   else if (action.includes('down')) cmd = `powershell -NoProfile -NonInteractive -Command "$w = New-Object -ComObject WScript.Shell; for($i=0;$i-lt 5;$i++){$w.SendKeys([char]174)}"`;
   else if (action.includes('mute')) cmd = `powershell -NoProfile -NonInteractive -Command "$w = New-Object -ComObject WScript.Shell; $w.SendKeys([char]173)"`;
 
   if (!cmd) return { success: false, error: "Rocky doesn't know that system command." };
   const { timedOut, error } = await execWithTimeout(cmd, { timeoutMs: 5000 });
-  if (timedOut || error) return { success: false, error: `Rocky could not adjust the system: ${error?.message || 'timed out'}` };
+  if (timedOut || error) {
+    console.error('[Tool: systemControl]', timedOut ? 'timed out' : error.message);   // Rocky says the result aloud: no commands in it
+    return { success: false, error: 'Windows did not change the sound.' };
+  }
   return { success: true, data: `Rocky adjusted the system. Amaze.` };
 });
 
